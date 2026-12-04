@@ -6,6 +6,16 @@
   const retry = document.getElementById('game-retry');
   const settingsKeys = new Set(['hikari-boxing.character.v1', 'hikari-boxing.profile.v1']);
   const noAccess = 'このゲームは、SHINJIが許可した個別チャットの端末で開けます。';
+  const ownerPreview = new URLSearchParams(location.search).get('owner') === '1';
+  const ownerDenied = '管理画面にログインしてから、管理者用の入口で開いてください。';
+  const ownerSession = () => {
+    try {
+      const valid = token => /^ssyr1_[a-f0-9]{64}$/.test(token ?? '');
+      const remembered = localStorage.getItem('ssyr-owner-remember-v1');
+      const session = sessionStorage.getItem('ssyr-owner-session-v1');
+      return valid(remembered) ? remembered : valid(session) ? session : '';
+    } catch { return ''; }
+  };
   let sourceDevice = '', frame = null, version = 0, loading = false;
 
   function display(text, canRetry = false) {
@@ -27,7 +37,9 @@
     catch (error) { if (error.status === 401 || error.status === 403) return false; throw error; }
   }
   async function unpack(device) {
-    const grant = await N.call('game-open', {device});
+    const grant = ownerPreview
+      ? await N.call('owner-game-preview-open', {}, device)
+      : await N.call('game-open', {device});
     if (typeof grant.key !== 'string' || !/^[A-Za-z0-9+/]{43}=$/.test(grant.key)) throw Error('無効な利用設定です。');
     const bytes = Uint8Array.from(atob(grant.key), value => value.charCodeAt(0));
     const key = await crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['decrypt']);
@@ -43,9 +55,12 @@
     const stamp = version;
     loading = true;
     try {
-      const devices = savedDevices();
+      const devices = ownerPreview ? [ownerSession()].filter(Boolean) : savedDevices();
       if (frame && sourceDevice && devices.includes(sourceDevice)) {
-        if (await canPlay(sourceDevice)) {
+        const allowed = ownerPreview
+          ? Boolean((await N.call('owner-game-preview-open', {}, sourceDevice)).key)
+          : await canPlay(sourceDevice);
+        if (allowed) {
           if (stamp !== version || document.hidden) return;
           frame.hidden = false;
           panel.hidden = true;
@@ -56,14 +71,14 @@
         closeGame();
       }
       closeGame();
-      if (!devices.length) { display(noAccess,true); return; }
+      if (!devices.length) { display(ownerPreview ? ownerDenied : noAccess,true); return; }
       display('利用設定を確認しています…');
       for (const device of devices) {
-        const allowed = await canPlay(device);
+        const allowed = ownerPreview || await canPlay(device);
         if (stamp !== version || document.hidden) return;
         if (!allowed) continue;
         const html = await unpack(device);
-        if (stamp !== version || document.hidden || !savedDevices().includes(device)) return;
+        if (stamp !== version || document.hidden || !(ownerPreview ? ownerSession() === device : savedDevices().includes(device))) return;
         frame = document.createElement('iframe');
         frame.id = 'game-frame';
         frame.title = 'HIKARI STRAIGHT';
@@ -75,11 +90,11 @@
         panel.hidden = true;
         return;
       }
-      display(noAccess,true);
+      display(ownerPreview ? ownerDenied : noAccess,true);
     } catch (error) {
       if (stamp !== version) return;
       closeGame();
-      display([401,403].includes(error.status) ? noAccess : 'ゲームの利用設定を確認できませんでした。通信状況をご確認ください。',true);
+      display([401,403].includes(error.status) ? (ownerPreview ? ownerDenied : noAccess) : 'ゲームの利用設定を確認できませんでした。通信状況をご確認ください。',true);
     } finally {
       if (stamp === version) loading = false;
     }
@@ -123,7 +138,12 @@
   window.addEventListener('pagehide', () => conceal(true));
   window.addEventListener('pageshow', event => { if (event.persisted) void refresh(); });
   window.addEventListener('storage', event => {
-    if (!event.key || event.key==='ssyr-card-device-v1' || event.key.startsWith('ssyr-card-thread-v1:')) {
+    if (ownerPreview && (!event.key || event.key==='ssyr-owner-remember-v1' || event.key==='ssyr-owner-session-v1')) {
+      conceal(true);
+      void refresh();
+      return;
+    }
+    if (!ownerPreview && (!event.key || event.key==='ssyr-card-device-v1' || event.key.startsWith('ssyr-card-thread-v1:'))) {
       if (sourceDevice && !savedDevices().includes(sourceDevice)) conceal(true);
       void refresh();
     }
