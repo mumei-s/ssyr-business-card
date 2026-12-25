@@ -107,7 +107,7 @@
  function gameLabel(id){
    const c=contacts.find(row=>row.id===id);
    if(!c)return '会話 '+id.slice(-8);
-   return c.display_name+' · '+(c.revoked_at?'解除済み':'受け取り '+N.date(c.linked_at))+' · '+id.slice(-8);
+   return c.display_name+' · '+(c.revoked_at?'解除済み':c.linked_at?'受け取り '+N.date(c.linked_at):'未受取・ゲーム予約済み')+' · '+id.slice(-8);
  }
  function updateGameControls(){
    const locked=busy||gameReading||!access;
