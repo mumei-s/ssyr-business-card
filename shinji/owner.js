@@ -602,9 +602,9 @@
    $('setup-code').value=setupCode;
    $('setup-panel').hidden=false;$('login-panel').hidden=true;
  }
- function checkPassword(password){
+ function checkPassword(password,minimum=12){
    const length=new TextEncoder().encode(password).length;
-   if(length<12||length>72)throw Error('パスワードは12文字以上、72バイト以内で入力してください。');
+   if(length<minimum||length>72)throw Error('パスワードは'+minimum+'文字以上、72バイト以内で入力してください。');
  }
  async function finishLogin(token,keep=false){
    if(!validSession(token))throw Error('ログインできませんでした。');
@@ -619,7 +619,7 @@
  $('show-setup-password').addEventListener('change',e=>{for(const id of ['setup-password','setup-confirm'])$(id).type=e.target.checked?'text':'password'});
  $('login-form').addEventListener('submit',e=>{e.preventDefault();void run(async()=>{
    const password=$('login-password').value;
-   checkPassword(password);
+   checkPassword(password,9);
    const r=await N.call('card-owner-login',{password,remember:$('remember-owner').checked});
    $('login-password').value='';
    await finishLogin(r.accessToken,r.remember===true);
