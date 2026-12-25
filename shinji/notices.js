@@ -79,11 +79,48 @@
    $('chat-form').hidden=optional||(N.validToken(device)&&(!contact||messageCount===null));
  }
  function badge(count){const label=$('chat-unread');label.hidden=!count;label.textContent=count?'未読 '+count+'件':'';window.dispatchEvent(new Event('ssyr-chat-unread-changed'))}
+ // Read receipts are sent only for messages whose end is actually visible.
+ const readInFlight=new Set(),readConfirmed=new Set(),readRetryAfter=new Map();
+ let readFrame=0;
+ const readObserver='IntersectionObserver' in window?new IntersectionObserver(()=>queueVisibleReads(),{threshold:[0,0.9,1]}):null;
+ function endIsVisible(node){
+   const r=node.getBoundingClientRect(),list=$('message-list').getBoundingClientRect();
+   const top=Math.max(r.top,list.top,0),bottom=Math.min(r.bottom,list.bottom,window.innerHeight);
+   return r.height>0&&r.width>0&&bottom-top>=r.height*0.9&&r.right>0&&r.left<window.innerWidth;
+ }
+ function queueVisibleReads(){
+   if(readFrame||document.visibilityState!=='visible')return;
+   readFrame=requestAnimationFrame(()=>{readFrame=0;void acknowledgeVisibleReads()});
+ }
+ async function acknowledgeVisibleReads(){
+   if(document.visibilityState!=='visible'||inviteCode||!contact||!N.validToken(device)||$('messages').hidden)return;
+   const secret=device,root=$('message-list'),now=Date.now(),jobs=[];
+   for(const node of root.querySelectorAll('[data-auto-read]')){
+     const id=node.dataset.autoRead,stamp=secret+':'+id;
+     if(!node.isConnected||node.dataset.readDevice!==secret||!endIsVisible(node)||readInFlight.has(stamp)||(readRetryAfter.get(stamp)||0)>now)continue;
+     if(readConfirmed.has(stamp)){delete node.dataset.autoRead;readObserver?.unobserve(node);continue}
+     if(jobs.length>=4)break;
+     readInFlight.add(stamp);
+     jobs.push((async()=>{try{
+       const result=await N.call('read',{device:secret,id});
+       if(result?.ok!==true)throw Error('read receipt not confirmed');
+       readConfirmed.add(stamp);readRetryAfter.delete(stamp);
+       if(device===secret){for(const current of root.querySelectorAll('[data-auto-read]'))if(current.dataset.readDevice===secret&&current.dataset.autoRead===id){delete current.dataset.autoRead;readObserver?.unobserve(current)}}
+     }catch{readRetryAfter.set(stamp,Date.now()+15000)}finally{readInFlight.delete(stamp)}})());
+   }
+   if(jobs.length){await Promise.all(jobs);if(device===secret){badge(root.querySelectorAll('[data-auto-read]').length);queueVisibleReads()}}
+ }
+ // Scroll, focus and resize also cover older browsers without IntersectionObserver.
+ $('message-list').addEventListener('scroll',queueVisibleReads,{passive:true});
+ window.addEventListener('scroll',queueVisibleReads,{passive:true});
+ window.addEventListener('resize',queueVisibleReads,{passive:true});
+ window.addEventListener('focus',queueVisibleReads);
+ document.addEventListener('visibilitychange',queueVisibleReads);
  function renderMessages(messages){
    const signature=JSON.stringify(messages);
-   if(signature===lastSignature)return;
+   if(signature===lastSignature){queueVisibleReads();return;}
    lastSignature=signature;messageCount=messages.length;renderComposer();
-   const root=$('message-list');root.replaceChildren();
+   const root=$('message-list');readObserver?.disconnect();root.replaceChildren();
    for(const m of [...messages].reverse()){
      const mine=m.direction==='inbound';
      const article=el('article',undefined,'bubble '+(mine?'mine':'theirs'));
@@ -98,16 +135,18 @@
        link.href=gift[1];link.rel='noreferrer';link.referrerPolicy='no-referrer';
        body.append(document.createElement('br'),link);
      }
-     article.append(body,el('time',N.date(m.created_at)+(mine&&m.read_at?' · 既読':'')));
-     if(mine&&m.id)article.append(N.messageDeleteButton(run,()=>N.call('chat-delete',{device,id:m.id}),refresh));
-     if(!mine&&!m.read_at){
-       const b=el('button','既読にする','read-button');b.type='button';
-       b.addEventListener('click',()=>void run(async()=>{await N.call('read',{device,id:m.id});await refresh()}));article.append(b);
+     const time=el('time',N.date(m.created_at)+(mine&&m.read_at?' · 既読':''));
+     if(!mine&&!m.read_at&&m.id&&!readConfirmed.has(device+':'+m.id)){
+       time.dataset.autoRead=m.id;time.dataset.readDevice=device;
      }
+     article.append(body,time);
+     if(mine&&m.id)article.append(N.messageDeleteButton(run,()=>N.call('chat-delete',{device,id:m.id}),refresh));
      root.append(article);
+     if(time.dataset.autoRead)readObserver?.observe(time);
    }
-   badge(messages.filter(m=>m.direction!=='inbound'&&!m.read_at).length);
+   badge(root.querySelectorAll('[data-auto-read]').length);
    root.scrollTop=root.scrollHeight;
+   queueVisibleReads();
  }
  async function refresh(accept=()=>true){
    if(!accept())return;
