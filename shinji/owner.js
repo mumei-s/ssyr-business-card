@@ -65,7 +65,7 @@
  const editionFilter=$('edition-filter');
  const matchesEdition=c=>!editionFilter.value||business(c)===(editionFilter.value==='business');
  const wantsMuumei=c=>!business(c)&&c.linked_at&&!c.revoked_at&&c.muumei_news&&c.push_enabled_at;
- const status=c=>c.revoked_at?'解除済み':!c.linked_at?(c.owner_started?'受け取り待ち':'未接続'):business(c)?'相談受付済み':'受け取り済み';
+ const status=c=>c.revoked_at?'解除済み':!c.linked_at?(c.legacy_qr?'未受取・最初のQR':c.owner_started?'受け取り待ち':'未接続'):business(c)?'相談受付済み':'受け取り済み';
  const pushStatus=c=>c.push_enabled_at?'通知 ON':'通知 OFF';
  const hasAcceptance=c=>!!c.acceptance_at&&!c.acceptance_seen_at&&!c.revoked_at&&!c.chat_hidden_at;
  const canHide=c=>!!c?.revoked_at&&!c.chat_hidden_at;
@@ -90,8 +90,8 @@
    const c=selected(),registered=ownerEnabled&&!!ownerSub&&canPush&&Notification.permission==='granted';
    editionFilter.disabled=busy;
    $('muumei-send').disabled=busy||!ready||!contacts.some(wantsMuumei);
-   $('reissue').hidden=business(c);
-   $('reissue').disabled=busy||!c||business(c)||!!c.linked_at&&!c.revoked_at;
+   $('reissue').hidden=business(c)||!!c?.legacy_qr;
+   $('reissue').disabled=busy||!c||business(c)||!!c.legacy_qr||!!c.linked_at&&!c.revoked_at;
    $('revoke').disabled=busy||!c||!!c.revoked_at;
    $('history-prev').disabled=busy||historyPage===0;
    $('history-next').disabled=busy||$('history').dataset.more!=='true';
@@ -460,7 +460,7 @@
    $('show-invite').setAttribute('aria-expanded','false');$('show-invite').textContent='専用QRを表示';
  }
  function syncInvite(contact){
-   const canInvite=contact&&!business(contact)&&!contact.linked_at&&!contact.revoked_at;
+   const canInvite=contact&&!business(contact)&&!contact.legacy_qr&&!contact.linked_at&&!contact.revoked_at;
    $('invite-handoff').hidden=!canInvite;
    if(displayedInvite&&(!canInvite||displayedInvite!==currentInvite(contact)))closeInvite();
  }
@@ -479,7 +479,7 @@
  }
  async function issueInvite(){
    const contact=selected();
-   if(!contact||business(contact)||contact.linked_at&&!contact.revoked_at)return;
+   if(!contact||business(contact)||contact.legacy_qr||contact.linked_at&&!contact.revoked_at)return;
    if(Date.parse(contact.invite_expires_at)>Date.now()&&
       !confirm('新しい専用QRとリンクを発行しますか？ 以前のQRとリンクは使えなくなります。'))return;
    const result=await ownerCall('owner-invite',{contactId:contact.id});
