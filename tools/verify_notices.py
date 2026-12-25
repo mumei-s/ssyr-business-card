@@ -243,6 +243,10 @@ def check_notices(browser,base):
                 assert b['acceptanceAt']==row['acceptance_at'] and not row.get('revoked_at')
                 row['acceptance_seen_at']=DATE
                 done({'ok':True})
+            elif a=='owner-revoke':
+                row = next(c for c in archive_rows if c['id']==b['contactId'])
+                row.update(revoked_at=DATE,linked_at=None,invite_expires_at=None)
+                done({'ok':True})
             elif a=='owner-hide-revoked':
                 row = next(c for c in archive_rows if c['id']==b['contactId'])
                 assert row.get('revoked_at') and b['revokedAt']==row['revoked_at']
@@ -784,6 +788,22 @@ def check_notices(browser,base):
     page.locator('#hide-selected').click()
     expect(duplicates).to_have_count(0)
     assert requests.count('owner-hide-revoked')==2
+    # Active conversation: cancel leaves the row unchanged; confirm revokes then hides only that row.
+    active_guest='9b3620d5-6801-425c-8835-f39a8f0e6b90'
+    archive_rows.append(dict(VISITOR,id=active_guest,display_name='削除確認用',unread=0))
+    threads[active_guest]=[]
+    page.locator('#reload').click()
+    active_remove=page.locator(f'.remove-chat[data-contact-id="{active_guest}"]')
+    expect(active_remove).to_be_visible()
+    page.once('dialog',lambda dialog:dialog.dismiss())
+    active_remove.click()
+    expect(active_remove).to_be_visible()
+    assert 'owner-revoke' not in requests
+    page.once('dialog',lambda dialog:dialog.accept())
+    active_remove.click()
+    expect(active_remove).to_have_count(0)
+    assert requests.count('owner-revoke')==1
+    assert requests.count('owner-hide-revoked')==3
     page.reload()
     expect(page.locator('.contact-row').filter(has_text=FIRST_NAME)).to_have_count(1)
     expect(duplicates).to_have_count(0)

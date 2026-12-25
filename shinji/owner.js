@@ -348,6 +348,24 @@
      feedback('解除済みのチャットを一覧から消しました。');
    });
  }
+ function removeChat(c){
+   if(!c||busy)return;
+   if(canHide(c)){hideRevoked(c);return}
+   if(business(c)||c.chat_hidden_at)return;
+   if(!confirm('「'+c.display_name+'」のチャットを削除しますか？\n相手の接続・未受取QRも無効になります。電話帳と会話記録は保持します。'))return;
+   void run(async()=>{
+     const id=c.id;
+     await ownerCall('owner-revoke',{contactId:id});
+     await reload();
+     const current=contacts.find(row=>row.id===id);
+     if(!current||!canHide(current))throw Error('解除状態を確認できません。更新してから再確認してください。');
+     await ownerCall('owner-hide-revoked',{contactId:id,revokedAt:current.revoked_at});
+     drafts.delete(id);
+     if(selectedId===id){selectedId='';historyPage=0;editing=false;promoting=false;closeInvite()}
+     await reload();
+     feedback('このチャットを一覧から削除しました。');
+   });
+ }
  function renderContacts(){
    const q=$('search').value.toLowerCase().trim(),list=$('contacts');
    list.replaceChildren();
@@ -389,6 +407,11 @@
        const group=el('div',undefined,'revoked-chat-row'),remove=el('button','一覧から消す','hide-revoked');
        remove.type='button';remove.dataset.contactId=c.id;remove.addEventListener('click',()=>hideRevoked(c));
        group.append(row,remove);container.append(group);
+     }else if(mode==='chats'&&!business(c)&&!c.chat_hidden_at){
+       const group=el('div',undefined,'active-chat-row'),remove=el('button','削除','remove-chat');
+       remove.type='button';remove.dataset.contactId=c.id;remove.setAttribute('aria-label',c.display_name+'のチャットを削除');
+       remove.addEventListener('click',()=>removeChat(c));
+       group.append(row,remove);container.append(group);
      }else container.append(row);
    }
    if(!list.childElementCount)list.append(el('p',mode==='chats'?'新しいチャットはありません。':'電話帳に連絡先を追加できます。','muted'));
@@ -409,7 +432,8 @@
    if(c){
      $('selected-edition').textContent=editionLabel(c);
      $('selected-name').textContent=c.display_name;$('selected-state').textContent=status(c)+(c.linked_at&&!c.revoked_at?' · '+pushStatus(c):'');$('send-panel').hidden=!c.linked_at||!!c.revoked_at;
-     $('hide-selected').hidden=mode!=='chats'||!canHide(c);
+     $('hide-selected').hidden=mode!=='chats'||(business(c)&&!canHide(c))||!!c.chat_hidden_at;
+      $('hide-selected').textContent=canHide(c)?'解除済みのチャットを一覧から消す':'このチャットを削除';
      $('promote-contact').hidden=isSaved(c);
      const email=String(c.email||''),phone=String(c.phone||'');
      $('mail-contact').hidden=!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -679,7 +703,7 @@
    if(copy)showInvite(contact,copy.token);else void run(issueInvite);
  });
  $('reissue').addEventListener('click',()=>void run(issueInvite));
- $('hide-selected').addEventListener('click',()=>hideRevoked(selected()));
+ $('hide-selected').addEventListener('click',()=>removeChat(selected()));
  $('revoke').addEventListener('click',()=>{if(!selectedId||!confirm('この相手の端末登録を解除しますか？'))return;void run(async()=>{await ownerCall('owner-revoke',{contactId:selectedId});closeInvite();await reload();feedback('登録を解除しました。')})});
  function activeShareUrl(){
    const c=selected();

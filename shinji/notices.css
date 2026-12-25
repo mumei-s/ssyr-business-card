@@ -115,3 +115,10 @@ footer{display:flex;flex-wrap:wrap;gap:.65rem 1rem;justify-content:center;paddin
 #chat-announcement .bubble { width:fit-content; }
 #chat-announcement-status:empty { display:none; }
 #chat-announcement-retry, #chat-announcement-back { margin-top:.4rem; }
+
+.active-chat-row { display:flex; gap:.35rem; align-items:center; min-width:0; }
+.active-chat-row .contact-row { flex:1; min-width:0; }
+.active-chat-row .remove-chat { flex:none; font-size:.78rem; padding:.4rem .45rem; }
+.chat-thread-controls { display:flex; align-items:end; gap:.5rem; flex-wrap:wrap; }
+.chat-thread-controls label { flex:1; min-width:0; }
+.chat-thread-controls #disconnect { margin-left:auto; font-size:.78rem; }
