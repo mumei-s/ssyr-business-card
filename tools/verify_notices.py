@@ -373,10 +373,10 @@ def check_notices(browser,base):
     expect(page.locator('#feedback')).to_contain_text('テスト通知を送信しました')
     page.locator('#news').check()
     expect(page.locator('#feedback')).to_contain_text('設定を保存しました')
-    expect(page.locator('#chat-unread')).to_have_text('未読 1件')
-    page.get_by_role('button',name='既読にする').click()
+    # Opening the visible message automatically acknowledges it.
     expect(page.get_by_role('button',name='既読にする')).to_have_count(0)
     expect(page.locator('#chat-unread')).to_be_hidden()
+    assert all(m.get('read_at') for m in threads[VID] if m.get('direction')!='inbound')
     page.locator('#stop').click()
     expect(page.locator('#notice-state')).to_have_text('通知 OFF')
     page.locator('#refresh').click()
@@ -720,17 +720,24 @@ def check_notices(browser,base):
         assert requests.count(action)==before.count(action)
     receiver.reload()
     expect(receiver.locator('#message-list .theirs')).to_contain_text(FIRST_BODY)
-    expect(receiver.locator('#chat-unread')).to_have_text('未読 1件')
+    expect(receiver.locator('#chat-unread')).to_be_hidden()
+    expect(receiver.get_by_role('button',name='既読にする')).to_have_count(0)
+    assert threads[FIRST_CONTACT][0]['read_at']
     expect(receiver.locator('#notice-state')).to_have_text('通知 OFF')
+    # A separate message arrives while the recipient is outside the conversation.
+    next_id='77777777-7777-4777-8777-777777777777'
+    next_body='新しい未読メッセージ'
+    threads[FIRST_CONTACT].insert(0,{'id':next_id,'title':'チャット','body':next_body,
+        'direction':'outbound','created_at':DATE,'read_at':None,'push_status':'disabled'})
     receiver.goto(base+'shinji/')
     card_unread=receiver.locator('#card-chat-unread')
     expect(card_unread).to_be_visible()
     expect(receiver.locator('#card-chat-unread-count')).to_contain_text('1件')
     receiver.wait_for_function('window.badgeCalls.at(-1) === 1')
     card_unread.click()
-    expect(receiver.locator('#message-list .theirs')).to_contain_text(FIRST_BODY)
-    receiver.get_by_role('button',name='既読にする').click()
+    expect(receiver.locator('#message-list .theirs').filter(has_text=next_body)).to_be_visible()
     expect(receiver.locator('#chat-unread')).to_be_hidden()
+    assert next(m for m in threads[FIRST_CONTACT] if m['id']==next_id)['read_at']
     with receiver.expect_response(lambda response: response.url==API and response.request.method=='POST' and response.request.post_data_json.get('action')=='chat-unread'):
         receiver.goto(base+'shinji/')
     expect(receiver.locator('#card-chat-unread')).to_be_hidden()
