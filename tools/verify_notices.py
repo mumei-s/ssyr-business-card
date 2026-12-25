@@ -417,8 +417,15 @@ def check_notices(browser,base):
 
     # An existing personal invite adds a separate thread, only on acceptance.
     claim_count=requests.count('claim')
+    # A previously revoked device remains stored locally until its 401 is verified.
+    stale_device='d'*64
+    page.evaluate("""device=>localStorage.setItem('ssyr-card-thread-v1:'+device,
+      JSON.stringify({id:'77777777-7777-4777-8777-777777777777',added:0}))""",stale_device)
     page.goto(base+'shinji/notices.html?v=share-2#invite='+INVITE)
-    expect(page.locator('#claim-button')).to_be_visible()
+    expect(page.locator('#claim-title')).to_have_text('プレゼントが届いています')
+    expect(page.locator('#entry-heading')).to_have_text('SHINJIからのお届けもの')
+    expect(page.locator('#claim-button')).to_have_text('プレゼントを受け取る')
+    expect(page.locator('#messages')).to_be_hidden()
     assert requests.count('claim')==claim_count
     assert '#' not in page.url
     expect(page.locator('#invite-options')).to_be_hidden()
@@ -430,6 +437,8 @@ def check_notices(browser,base):
     switcher=page.locator('#thread-select')
     expect(switcher).to_be_visible()
     expect(switcher.locator('option')).to_have_count(2)
+    assert page.evaluate("device=>localStorage.getItem('ssyr-card-thread-v1:'+device)",stale_device) is None
+    expect(page.locator('#entry-heading')).to_have_text('プレゼントを受け取りました')
     switcher.select_option(index=0)
     expect(page.locator('#message-list')).to_contain_text('相談です')
     expect(page.locator('#message-list')).not_to_contain_text('既知の相手との履歴')

@@ -4,7 +4,9 @@
  let device=N.getDevice(),contact=null,worker=null,key=null,busy=false,initial=false,pending=null,inviteCode='',lastSignature='',quietBusy=false,revision=0,preparing=false;
  let localBinding='',subscriptionCheck=0,pendingRepair=null;
  let threadChoices=[];
- let messageCount=null,writing=false;
+ let messageCount=null,writing=false,giftReceipt=false,claimCleaning=false;
+ // Existing dedicated QR links (share-2) open as gifts; the original common card does not.
+ function isGiftInvite(){return !!inviteCode&&new URLSearchParams(location.search).get('v')==='share-2';}
  let noticeRoute=null,displayedNotice='',noticeAcknowledged=false,deferredNavigation=false;
  const drafts=new Map(), messageBodyKeys=new WeakMap();
  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -31,8 +33,16 @@
  function render(refreshGame=false){
    $('claim-panel').hidden=(!inviteCode&&!!contact)||!initial;
    $('settings-panel').hidden=!initial||!!inviteCode;$('messages').hidden=!initial||!!inviteCode;
-   $('claim-title').textContent=inviteCode?'個別チャットへの招待':'SHINJIとの個別チャット';
-   $('claim-info').textContent=inviteCode?'「チャットを開く」を押すと、相手からのメッセージを読めます。':'連絡を受け取りたい方は、下のボタンを押してください。メッセージの送信やメールアドレスの入力は不要です。';
+   const gift=isGiftInvite();
+   $('gift-mark').hidden=!gift;
+   $('claim-panel').classList.toggle('gift-entry',gift);
+   $('claim-title').textContent=gift?'プレゼントが届いています':inviteCode?'個別チャットへの招待':'SHINJIとの個別チャット';
+   $('claim-info').textContent=gift?'SHINJIからのお届けものです。受け取った後は、感想やお礼を返信することもできます（返信は任意です）。':inviteCode?'「チャットを開く」を押すと、相手からのメッセージを読めます。':'連絡を受け取りたい方は、下のボタンを押してください。メッセージの送信やメールアドレスの入力は不要です。';
+   $('entry-heading').textContent=gift?'SHINJIからのお届けもの':giftReceipt?'プレゼントを受け取りました':"S's-YR チャット";
+   $('entry-eyebrow').textContent=gift||giftReceipt?'A GIFT FROM SHINJI':'PRIVATE CORRESPONDENCE';
+   $('entry-description').textContent=gift?'メールアドレスやアカウント登録は不要です。':giftReceipt?'感想やお礼は下から返信できます（任意）。':'メールアドレス不要のチャット';
+   $('claim-notification-caption').textContent=gift?'SHINJIからの新着のお知らせを端末に通知する（任意）':'SHINJIからの個別チャットの新着を端末に通知する';
+   document.title=gift||giftReceipt?"プレゼント | S's-YR":"チャット | S's-YR";
    const privateInvite=!!(inviteCode||$('invite').value.trim());
    const gameRecipient=initial&&!busy&&!privateInvite&&!document.hidden&&N.validThreadId(contact?.id)&&N.validToken(device)?device:'';
    void window.SSYRChatGame?.setRecipient(gameRecipient,refreshGame===true);
@@ -44,7 +54,7 @@
      threadChoices=saved;
      $('thread-select').replaceChildren(...saved.map((_,i)=>{const option=el('option','チャット '+(i+1));option.value=String(i);return option}));
    }
-   $('thread-picker').hidden=!saved.length||(saved.length===1&&saved[0]===device);
+   $('thread-picker').hidden=claimCleaning||!saved.length||(saved.length===1&&saved[0]===device);
    $('thread-select').value=String(saved.indexOf(device));$('thread-select').disabled=busy;
    const permission=supported?Notification.permission:'';
    const registered=!!contact?.enabled&&!!localBinding&&contact.pushBinding===localBinding&&permission==='granted';
@@ -68,7 +78,7 @@
    $('refresh').disabled=busy;$('news').disabled=busy;
    $('chat-send').disabled=busy;$('claim-button').disabled=busy;
    for(const button of $('message-list').querySelectorAll('.message-delete'))button.disabled=busy;
-   $('claim-button').textContent=inviteCode||$('invite').value.trim()?'チャットを開く':'SHINJIからの連絡を受け取る';
+   $('claim-button').textContent=gift?'プレゼントを受け取る':inviteCode||$('invite').value.trim()?'チャットを開く':'SHINJIからの連絡を受け取る';
    renderComposer();
  }
  function renderComposer(){
@@ -192,7 +202,7 @@
    if(history.state?.chatInvite||location.hash.startsWith('#invite='))history.replaceState(null,'',location.pathname+location.search);
  }
  function forgetCurrentThread(){
-   N.forgetThread(device);drafts.delete(device);device='';contact=null;pending=null;
+   N.forgetThread(device);drafts.delete(device);device='';contact=null;pending=null;giftReceipt=false;
    if(noticeRoute)returnToCard();
    writing=false;
    $('chat-body').value='';lastSignature='';renderMessages([]);render();
@@ -208,6 +218,7 @@
    if(N.validToken(device)&&device!==next)N.rememberThread(device,contact?.id);
    N.rememberThread(next,summary.id);N.setDevice(next);
    if(device!==next){
+     giftReceipt=false;
      if(device&&$('chat-body').value)drafts.set(device,$('chat-body').value);
      else drafts.delete(device);
      $('chat-body').value=drafts.get(next)||'';pending=null;lastSignature='';
@@ -354,7 +365,7 @@
  function pendingInvite(){
    const h=new URLSearchParams(location.hash.slice(1)).get('invite');
    if(N.validToken(h)){
-     inviteCode=h;history.replaceState({chatInvite:h},'',location.pathname+location.search);
+     giftReceipt=false;inviteCode=h;history.replaceState({chatInvite:h},'',location.pathname+location.search);
    }else if(N.validToken(history.state?.chatInvite))inviteCode=history.state.chatInvite;
  }
  pendingInvite();
@@ -367,13 +378,21 @@
    }
    const invite=inviteCode||N.inviteFrom($('invite').value);
    if(!invite)throw Error('連絡リンクを確認してください。');
-   const permission=defaultPermission();
+   const gift=isGiftInvite(),permission=defaultPermission();
    const next=await N.deviceForInvite(invite);
    const newlyLinked=!N.getThreads().some(t=>t.device===next);
-   const r=await N.call('claim',{invite,device:next,muumeiNews:false});
-   activateThread(next,r.contact);
-   const note=await N.finishChatPush({device:next,contact:r.contact,newlyLinked},permission);
-   await refresh();feedback('招待を受け取りました。'+note);
+   claimCleaning=true;render();
+   try{
+     const r=await N.call('claim',{invite,device:next,muumeiNews:false});
+     activateThread(next,r.contact);
+     giftReceipt=gift;render();
+     // Display the new conversation first, then verify old device keys before exposing the selector.
+     await refresh();
+     await pruneSavedThreads(revision,true);
+     const note=await N.finishChatPush({device:next,contact:r.contact,newlyLinked},permission);
+     if(newlyLinked&&permission&&note.includes('ONにしました'))await refresh();
+     feedback((gift?'プレゼントを受け取りました。':'招待を受け取りました。')+note);
+   }finally{claimCleaning=false;render()}
  })});
  $('thread-select').addEventListener('change',()=>{const next=threadChoices[$('thread-select').selectedIndex];if(next&&next!==device)void run(async()=>{await openSaved(next);feedback()})});
  $('chat-compose-open').addEventListener('click',()=>{writing=true;renderComposer();$('chat-body').focus()});
@@ -454,21 +473,22 @@
  window.addEventListener('hashchange',processLocation);
  window.addEventListener('pagehide',()=>{clearNotice();void window.SSYRChatGame?.setRecipient('')});
  window.addEventListener('pageshow',event=>{if(event.persisted)processLocation()});
- async function pruneSavedThreads(stamp){
-   if(inviteCode||noticeRoute||busy||stamp!==revision)return;
+ async function pruneSavedThreads(stamp,duringClaim=false){
+   const allowed=()=>!inviteCode&&!noticeRoute&&stamp===revision&&(duringClaim||!busy);
+   if(!allowed())return;
    // The administrator may have removed an older chat. Only a confirmed 401
    // invalidates its key; never remove a conversation for transient network errors.
    for(const saved of N.getThreads().filter(t=>t.device!==device)){
-     if(inviteCode||noticeRoute||busy||stamp!==revision)return;
+     if(!allowed())return;
      try{
        const result=await N.call('status',{device:saved.device});
-       if(inviteCode||noticeRoute||busy||stamp!==revision)return;
+       if(!allowed())return;
        if(!contact&&result?.contact){activateThread(saved.device,result.contact);renderMessages(result.messages||[])}
      }catch(e){
-       if(e.status===401&&stamp===revision&&!busy&&saved.device!==device)N.forgetThread(saved.device);
+       if(e.status===401&&allowed()&&saved.device!==device)N.forgetThread(saved.device);
      }
    }
-   if(stamp===revision&&!busy)render();
+   if(allowed())render();
  }
  if(!handleNotification()&&N.validToken(device)){
    const stamp=revision,secret=device;
