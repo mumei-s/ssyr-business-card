@@ -648,3 +648,5 @@ img { display: block; }
 .push-choice input[type="checkbox"] { width:1.08rem; height:1.08rem; padding:0; margin:0; accent-color:#dbbd85; flex:none; }
 .push-choice small { padding-inline-start:1.5rem; font-size:.76rem; line-height:1.45; color:var(--secondary); }
 .push-choice small + label { margin-top:.4rem; }
+
+.muumei-actions .muumei-coming-soon{grid-column:1/-1;width:100%;padding:.85rem;text-align:center;border:1px solid #bda986;background:#fffaf080;color:#4e493c;letter-spacing:.18em;font-size:.78rem;font-weight:700;cursor:default}

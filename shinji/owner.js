@@ -1,6 +1,6 @@
 (() => {
  'use strict';
- const N=window.SSYRNotice,{$,el,feedback}=N;
+ const N=window.SSYRNotice,{$,el,feedback}=N,L=window.SSYRChatLayout;
  const ROOT=new URL('./',document.currentScript.src);
  let access='',setupCode='',contacts=[],selectedId='',historyPage=0,busy=false,pending=null,ready=false,mode='chats',promoting=false,editing=false,ownerEnabled=false,ownerWorker=null,ownerKey=null,ownerSub=null,historySignature='';
  const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -518,6 +518,7 @@
    });
    return group;
  }
+ $('owner-chat-latest').addEventListener('click',()=>L.latest($('history')));
  async function history(accept=()=>true,markRead=true){
    if(!selectedId)return;
    const id=selectedId,page=historyPage,r=await ownerCall('owner-history',{contactId:id,page});
@@ -526,9 +527,12 @@
    const root=$('history'),rows=r.messages||[],sig=JSON.stringify([id,historyPage,waiting,rows]);
    root.dataset.more=String(rows.length===50);
    if(sig!==historySignature){
+     const position=L.capture(root),pageKey=id+':'+page,reset=root.dataset.pageKey!==pageKey;
+     root.dataset.pageKey=pageKey;
      historySignature=sig;root.replaceChildren();
      for(const m of [...rows].reverse()){
        const mine=m.direction!=='inbound',card=el('article',undefined,'bubble '+(mine?'mine':'theirs'));
+       card.dataset.messageId=String(m.id||'');
        card.append(el('span',mine?'自分':selected()?.display_name||'相手','bubble-name'));
        if(m.title&&m.title!=='チャット')card.append(el('h3',m.title));
        card.append(el('p',m.body,'message-body'),el('time',N.date(m.created_at)+(mine&&m.read_at?' · 既読':'')));
@@ -543,7 +547,7 @@
        root.append(card);
      }
      if(!rows.length)root.append(el('p','会話はまだありません。','muted'));
-     if(historyPage===0)root.scrollTop=root.scrollHeight;
+     L.restore(root,position,{reset,oldPage:historyPage!==0});
    }
    if(markRead&&mode==='chats'&&historyPage===0){
      const ids=rows.filter(m=>m.direction==='inbound'&&!m.read_at).map(m=>m.id);

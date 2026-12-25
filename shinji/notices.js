@@ -1,12 +1,12 @@
 (() => {
  'use strict';
- const N=window.SSYRNotice,{$,el,feedback}=N;
+ const N=window.SSYRNotice,{$,el,feedback}=N,L=window.SSYRChatLayout;
  let device=N.getDevice(),contact=null,worker=null,key=null,busy=false,initial=false,pending=null,inviteCode='',lastSignature='',quietBusy=false,revision=0,preparing=false;
  let localBinding='',subscriptionCheck=0,pendingRepair=null;
  let threadChoices=[];
  let messageCount=null,writing=false;
  let noticeRoute=null,displayedNotice='',noticeAcknowledged=false,deferredNavigation=false;
- const drafts=new Map();
+ const drafts=new Map(), messageBodyKeys=new WeakMap();
  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const supported=N.pushSupported;
  let inspectedInvite='',inviteIsNew=false;
@@ -76,6 +76,7 @@
    const optional=acceptedEmpty&&!writing&&!$('chat-body').value;
    $('chat-accepted').hidden=!acceptedEmpty;
    $('message-list').hidden=!messageCount;
+   $('chat-latest').hidden=!messageCount;
    $('chat-compose-open').hidden=!optional;
    $('chat-form').hidden=optional||(N.validToken(device)&&(!contact||messageCount===null));
  }
@@ -117,36 +118,52 @@
  window.addEventListener('resize',queueVisibleReads,{passive:true});
  window.addEventListener('focus',queueVisibleReads);
  document.addEventListener('visibilitychange',queueVisibleReads);
+ $('chat-latest').addEventListener('click',()=>{L.latest($('message-list'));queueVisibleReads()});
  function renderMessages(messages){
    const signature=JSON.stringify(messages);
    if(signature===lastSignature){queueVisibleReads();return;}
+   const root=$('message-list'),position=L.capture(root),thread=contact?.id||'',reset=root.dataset.thread!==thread;
    lastSignature=signature;messageCount=messages.length;renderComposer();
-   const root=$('message-list');readObserver?.disconnect();root.replaceChildren();
+   readObserver?.disconnect();
+   const old=reset?new Map():new Map([...root.children].map(node=>[node.dataset.messageId,node]));
+   if(reset)root.replaceChildren();
+   root.dataset.thread=thread;
+   const kept=new Set();
+   let cursor=root.firstElementChild;
    for(const m of [...messages].reverse()){
-     const mine=m.direction==='inbound';
-     const article=el('article',undefined,'bubble '+(mine?'mine':'theirs'));
-     article.append(el('span',mine?'自分':'SHINJI','bubble-name'));
-     if(m.title&&m.title!=='チャット')article.append(el('h3',m.title));
-     const body=el('p',m.body,'message-body');
-     // A gift link is recognized only on an outbound message and the exact same-origin gift route.
-     const gift=!mine&&typeof m.body==='string'&&m.body.match(/(?:^|\n)(https:\/\/mumei-s\.github\.io\/ssyr-business-card\/shinji\/gift-20261225\/#k=[a-f0-9]{64})$/);
-     if(gift){
-       body.textContent=m.body.slice(0,gift.index).trimEnd();
-       const link=el('a','🎁 クリスマスカードを見る','button primary');
-       link.href=gift[1];link.rel='noreferrer';link.referrerPolicy='no-referrer';
-       body.append(document.createElement('br'),link);
+     const mine=m.direction==='inbound',id=String(m.id||''),key=JSON.stringify([m.direction,m.title,m.body]);
+     let article=id?old.get(id):null;
+     if(!article||messageBodyKeys.get(article)!==key){
+       article=el('article',undefined,'bubble '+(mine?'mine':'theirs'));
+       article.dataset.messageId=id;messageBodyKeys.set(article,key);
+       article.append(el('span',mine?'自分':'SHINJI','bubble-name'));
+       if(m.title&&m.title!=='チャット')article.append(el('h3',m.title));
+       const body=el('p',m.body,'message-body');
+       // Retain the original private gift link rule; it is separate from this public sample.
+       const gift=!mine&&typeof m.body==='string'&&m.body.match(/(?:^|\n)(https:\/\/mumei-s\.github\.io\/ssyr-business-card\/shinji\/gift-20261225\/#k=[a-f0-9]{64})$/);
+       if(gift){
+         body.textContent=m.body.slice(0,gift.index).trimEnd();
+         const link=el('a','🎁 クリスマスカードを見る','button primary');
+         link.href=gift[1];link.rel='noreferrer';link.referrerPolicy='no-referrer';
+         body.append(document.createElement('br'),link);
+       }else if(!mine)L.appendSample(body,m.body);
+       article.append(body,el('time',''));
+       if(mine&&m.id)article.append(N.messageDeleteButton(run,()=>N.call('chat-delete',{device,id:m.id}),refresh));
      }
-     const time=el('time',N.date(m.created_at)+(mine&&m.read_at?' · 既読':''));
+     const time=article.querySelector('time');
+     const date=N.date(m.created_at)+(mine&&m.read_at?' · 既読':'');
+     if(time.textContent!==date)time.textContent=date;
      if(!mine&&!m.read_at&&m.id&&!readConfirmed.has(device+':'+m.id)){
        time.dataset.autoRead=m.id;time.dataset.readDevice=device;
-     }
-     article.append(body,time);
-     if(mine&&m.id)article.append(N.messageDeleteButton(run,()=>N.call('chat-delete',{device,id:m.id}),refresh));
-     root.append(article);
+     }else{delete time.dataset.autoRead;delete time.dataset.readDevice;}
+     // Append/reorder only when necessary; existing playing videos remain mounted.
+     if(article!==cursor)root.insertBefore(article,cursor);
+     cursor=article.nextElementSibling;kept.add(article);
      if(time.dataset.autoRead)readObserver?.observe(time);
    }
+   for(const node of [...root.children])if(!kept.has(node))node.remove();
    badge(root.querySelectorAll('[data-auto-read]').length);
-   root.scrollTop=root.scrollHeight;
+   L.restore(root,position,{reset});
    queueVisibleReads();
  }
  async function refresh(accept=()=>true){
