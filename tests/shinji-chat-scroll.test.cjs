@@ -2,7 +2,7 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 let pageDelta=0,scrollCalls=0;
 function elem(tag){return {tagName:tag,children:[],dataset:{},append(...xs){this.children.push(...xs)},setAttribute(k,v){this[k]=v},scrollIntoView(){scrollCalls++}}}
-const ctx={window:{innerHeight:800,scrollBy({top}){pageDelta+=top}},document:{createElement:elem},getComputedStyle:r=>({overflowY:r.overflowY}),URL};
+const ctx={window:{innerHeight:800,scrollBy({top}){pageDelta+=top}},document:{createElement:elem,currentScript:{src:'https://mumei-s.github.io/ssyr-business-card/shinji/chat-layout.js'}},getComputedStyle:r=>({overflowY:r.overflowY}),URL};
 vm.createContext(ctx);vm.runInContext(fs.readFileSync('shinji/chat-layout.js','utf8'),ctx);const L=ctx.window.SSYRChatLayout;
 const anchor={...elem('article'),dataset:{messageId:'one'},getBoundingClientRect(){return {top:this.top,bottom:this.top+70}},top:100};
 const root={children:[anchor],firstElementChild:anchor,lastElementChild:anchor,querySelector(){return anchor},overflowY:'visible',scrollTop:0,scrollHeight:1000,clientHeight:1000,getBoundingClientRect(){return {top:50,bottom:1000}}};

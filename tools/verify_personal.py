@@ -206,9 +206,9 @@ def check_card_controls(page):
     intro = page.locator('.muumei-introduction')
     expect(intro).to_be_visible()
     expect(intro.locator('.muumei-kicker')).to_contain_text('準備中')
-    expect(intro.get_by_role('link', name='サンプルを体験する')).to_have_attribute('href', 'https://mumei-s.github.io/muumei-public/review/')
-    expect(intro.locator('#muumei-official')).to_have_attribute('href', 'https://mumei-s.github.io/muumei-public/entry/private/')
-    expect(intro.locator('#muumei-official')).to_contain_text('招待・会員登録')
+    expect(intro.locator('.muumei-coming-soon')).to_have_text('COMING SOON')
+    expect(intro.locator('a, button')).to_have_count(0)
+    assert 'muumei-public/' not in page.request.get(page.url).text()
     intro.locator('img').evaluate('img => img.decode()')
     for asset in ('muumei-marble.webp', 'muumei-lounge.webp'):
         assert page.request.get(urljoin(page.url, asset)).ok

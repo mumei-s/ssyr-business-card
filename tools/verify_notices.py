@@ -351,6 +351,25 @@ def check_notices(browser,base):
     legacy_notice = page.locator('#message-list article').filter(has_text='受信した連絡')
     expect(legacy_notice.locator('.bubble-name')).to_have_text('SHINJI')
     expect(legacy_notice.get_by_role('button',name='削除')).to_have_count(0)
+    # Public clip in an outbound message only; no real invitation is claimed.
+    sample_id='77777777-7777-4777-8777-777777777777'
+    sample={'id':sample_id,'title':'チャット','body':'動画テスト\nhttps://mumei-s.github.io/ssyr-business-card/shinji/field-film.mp4','direction':'outbound','created_at':DATE,'read_at':DATE,'push_status':'disabled'}
+    threads[VID].insert(0,sample)
+    page.locator('#refresh').click()
+    player=page.locator('#message-list video')
+    expect(player).to_have_count(1)
+    expect(player).to_have_attribute('preload','none')
+    expect(player).to_have_js_property('controls',True)
+    expect(page.locator('#chat-latest')).to_be_visible()
+    assert page.locator('#message-list').evaluate('el => getComputedStyle(el).overflowY')=='visible'
+    player.evaluate("el => el.dataset.reuseCheck='preserved'")
+    sample['read_at']='2026-11-25T00:00:00Z'
+    page.locator('#refresh').click()
+    expect(page.locator('#refresh')).to_be_enabled()
+    expect(player).to_have_attribute('data-reuse-check','preserved')
+    threads[VID]=[m for m in threads[VID] if m['id']!=sample_id]
+    page.locator('#refresh').click()
+    expect(player).to_have_count(0)
     sent = page.locator('#message-list article').filter(has_text='通信待ち中も送信')
     page.once('dialog',lambda dialog:dialog.dismiss())
     sent.get_by_role('button',name='削除').click()

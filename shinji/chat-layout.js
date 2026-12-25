@@ -26,14 +26,15 @@
    else root.lastElementChild.scrollIntoView({block:'end',behavior:'instant'});
  }
  // Inline only this already-public, same-origin test clip. Private gift routes are handled separately.
+ const mediaBase=new URL('./',document.currentScript.src);
  const sample='https://mumei-s.github.io/ssyr-business-card/shinji/field-film.mp4';
  function appendSample(body,content){
    if(typeof content!=='string'||!(content===sample||content.endsWith('\n'+sample)))return false;
    body.textContent=content.slice(0,content.length-sample.length).trimEnd();
    const video=document.createElement('video');
    video.className='chat-inline-video';video.controls=true;video.playsInline=true;video.preload='none';
-   video.poster=new URL('field-poster.webp',sample).href;
-   video.src=sample;video.setAttribute('aria-label','確認用の事業紹介動画');
+   video.poster=new URL('field-poster.webp',mediaBase).href;
+   video.src=new URL('field-film.mp4',mediaBase).href;video.setAttribute('aria-label','確認用の事業紹介動画');
    body.append(video);
    return true;
  }
