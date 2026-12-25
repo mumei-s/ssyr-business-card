@@ -66,7 +66,7 @@
  const matchesEdition=c=>!editionFilter.value||business(c)===(editionFilter.value==='business');
  const wantsMuumei=c=>!business(c)&&c.linked_at&&!c.revoked_at&&c.muumei_news&&c.push_enabled_at;
  const status=c=>c.revoked_at?'解除済み':!c.linked_at?(c.legacy_qr?'未受取・最初のQR':c.owner_started?'受け取り待ち':'未接続'):business(c)?'相談受付済み':'受け取り済み';
- const pushStatus=c=>c.push_enabled_at?'通知 ON':'通知 OFF';
+ const pushStatus=c=>c.push_enabled_at?'相手の通知 ON':'相手の通知 OFF';
  const hasAcceptance=c=>!!c.acceptance_at&&!c.acceptance_seen_at&&!c.revoked_at&&!c.chat_hidden_at;
  const canHide=c=>!!c?.revoked_at&&!c.chat_hidden_at;
  const selected=()=>contacts.find(c=>c.id===selectedId);
@@ -535,8 +535,8 @@
        card.dataset.messageId=String(m.id||'');
        card.append(el('span',mine?'自分':selected()?.display_name||'相手','bubble-name'));
        if(m.title&&m.title!=='チャット')card.append(el('h3',m.title));
-       card.append(el('p',m.body,'message-body'),el('time',N.date(m.created_at)+(mine&&m.read_at?' · 既読':'')));
-       if(mine)card.append(el('small',waiting?'保存済み · 相手の受け取り待ち':N.pushLabels[m.push_status]||'確認中'));
+       card.append(el('p',m.body,'message-body'),el('time',N.date(m.created_at)+(mine?(m.read_at?' · 既読':waiting?' · 受取待ち':' · 未読'):'')));
+       if(mine)card.append(el('small',waiting?'保存済み · 相手の受け取り待ち':m.push_status==='disabled'?'保存済み · 相手の通知 OFF':N.pushLabels[m.push_status]||'通知結果確認中'));
        if(waiting&&mine&&m.body)card.append(draftTransfer(m.body));
        if(mine&&m.id)card.append(N.messageDeleteButton(run,
          ()=>ownerCall('owner-delete-message',{contactId:id,id:m.id}),
