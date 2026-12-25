@@ -89,7 +89,16 @@
      const article=el('article',undefined,'bubble '+(mine?'mine':'theirs'));
      article.append(el('span',mine?'自分':'SHINJI','bubble-name'));
      if(m.title&&m.title!=='チャット')article.append(el('h3',m.title));
-     article.append(el('p',m.body,'message-body'),el('time',N.date(m.created_at)+(mine&&m.read_at?' · 既読':'')));
+     const body=el('p',m.body,'message-body');
+     // A gift link is recognized only on an outbound message and the exact same-origin gift route.
+     const gift=!mine&&typeof m.body==='string'&&m.body.match(/(?:^|\n)(https:\/\/mumei-s\.github\.io\/ssyr-business-card\/shinji\/gift-20261225\/#k=[a-f0-9]{64})$/);
+     if(gift){
+       body.textContent=m.body.slice(0,gift.index).trimEnd();
+       const link=el('a','🎁 クリスマスカードを見る','button primary');
+       link.href=gift[1];link.rel='noreferrer';link.referrerPolicy='no-referrer';
+       body.append(document.createElement('br'),link);
+     }
+     article.append(body,el('time',N.date(m.created_at)+(mine&&m.read_at?' · 既読':'')));
      if(mine&&m.id)article.append(N.messageDeleteButton(run,()=>N.call('chat-delete',{device,id:m.id}),refresh));
      if(!mine&&!m.read_at){
        const b=el('button','既読にする','read-button');b.type='button';
