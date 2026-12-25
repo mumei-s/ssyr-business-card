@@ -37,11 +37,11 @@
    $('gift-mark').hidden=!gift;
    $('claim-panel').classList.toggle('gift-entry',gift);
    $('claim-title').textContent=gift?'プレゼントが届いています':inviteCode?'個別チャットへの招待':'SHINJIとの個別チャット';
-   $('claim-info').textContent=gift?'SHINJIからのお届けものです。受け取った後は、感想やお礼を返信することもできます（返信は任意です）。':inviteCode?'「チャットを開く」を押すと、相手からのメッセージを読めます。':'連絡を受け取りたい方は、下のボタンを押してください。メッセージの送信やメールアドレスの入力は不要です。';
+   $('claim-info').textContent=gift?'SHINJIからのお届けものです。受け取った後は、感想やお礼を返信することもできます。':inviteCode?'「チャットを開く」を押すと、相手からのメッセージを読めます。':'連絡を受け取りたい方は、下のボタンを押してください。メッセージの送信やメールアドレスの入力は不要です。';
    $('entry-heading').textContent=gift?'SHINJIからのお届けもの':giftReceipt?'プレゼントを受け取りました':"S's-YR チャット";
    $('entry-eyebrow').textContent=gift||giftReceipt?'A GIFT FROM SHINJI':'PRIVATE CORRESPONDENCE';
-   $('entry-description').textContent=gift?'メールアドレスやアカウント登録は不要です。':giftReceipt?'感想やお礼は下から返信できます（任意）。':'メールアドレス不要のチャット';
-   $('claim-notification-caption').textContent=gift?'SHINJIからの新着のお知らせを端末に通知する（任意）':'SHINJIからの個別チャットの新着を端末に通知する';
+   $('entry-description').textContent=gift?'メールアドレスやアカウント登録は不要です。':giftReceipt?'感想やお礼は下から返信できます。':'メールアドレス不要のチャット';
+   $('claim-notification-caption').textContent=gift?'SHINJIからの新着のお知らせを端末に通知する':'SHINJIからの個別チャットの新着を端末に通知する';
    document.title=gift||giftReceipt?"プレゼント | S's-YR":"チャット | S's-YR";
    const privateInvite=!!(inviteCode||$('invite').value.trim());
    const gameRecipient=initial&&!busy&&!privateInvite&&!document.hidden&&N.validThreadId(contact?.id)&&N.validToken(device)?device:'';
