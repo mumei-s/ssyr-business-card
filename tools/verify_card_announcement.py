@@ -291,9 +291,10 @@ def check_card_announcement(browser, base):
     expect(page.get_by_text(private_body)).to_have_count(0)
     chat = guest.new_page()
     chat.goto(home+'notices.html')
-    expect(chat.locator('html')).to_have_attribute('data-qa-badge', '2')
     expect(chat.get_by_text(private_body)).to_be_visible()
-    chat.get_by_role('button',name='既読にする').click()
+    expect(chat.get_by_role('button',name='既読にする')).to_have_count(0)
+    # The visible private message is acknowledged automatically, while the
+    # independent public announcement remains unread.
     expect(chat.locator('html')).to_have_attribute('data-qa-badge', '1')
     chat.close()
     page.bring_to_front()

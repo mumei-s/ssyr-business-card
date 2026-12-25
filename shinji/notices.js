@@ -93,7 +93,7 @@
    readFrame=requestAnimationFrame(()=>{readFrame=0;void acknowledgeVisibleReads()});
  }
  async function acknowledgeVisibleReads(){
-   if(document.visibilityState!=='visible'||inviteCode||!contact||!N.validToken(device)||$('messages').hidden)return;
+   if(document.visibilityState!=='visible'||inviteCode||noticeRoute||!contact||!N.validToken(device)||$('messages').hidden)return;
    const secret=device,root=$('message-list'),now=Date.now(),jobs=[];
    for(const node of root.querySelectorAll('[data-auto-read]')){
      const id=node.dataset.autoRead,stamp=secret+':'+id;
