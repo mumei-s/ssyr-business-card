@@ -437,9 +437,25 @@
  window.addEventListener('hashchange',processLocation);
  window.addEventListener('pagehide',()=>{clearNotice();void window.SSYRChatGame?.setRecipient('')});
  window.addEventListener('pageshow',event=>{if(event.persisted)processLocation()});
+ async function pruneSavedThreads(stamp){
+   if(inviteCode||noticeRoute||busy||stamp!==revision)return;
+   // The administrator may have removed an older chat. Only a confirmed 401
+   // invalidates its key; never remove a conversation for transient network errors.
+   for(const saved of N.getThreads().filter(t=>t.device!==device)){
+     if(inviteCode||noticeRoute||busy||stamp!==revision)return;
+     try{
+       const result=await N.call('status',{device:saved.device});
+       if(inviteCode||noticeRoute||busy||stamp!==revision)return;
+       if(!contact&&result?.contact){activateThread(saved.device,result.contact);renderMessages(result.messages||[])}
+     }catch(e){
+       if(e.status===401&&stamp===revision&&!busy&&saved.device!==device)N.forgetThread(saved.device);
+     }
+   }
+   if(stamp===revision&&!busy)render();
+ }
  if(!handleNotification()&&N.validToken(device)){
    const stamp=revision,secret=device;
-   void refresh(()=>stamp===revision&&!busy&&device===secret).catch(e=>{if(stamp===revision&&!busy)feedback(e.message,true)});
+   void refresh(()=>stamp===revision&&!busy&&device===secret).then(()=>pruneSavedThreads(stamp)).catch(e=>{if(stamp===revision&&!busy)feedback(e.message,true)});
  }else renderMessages([]);
  void prepare().catch(()=>{});
 
