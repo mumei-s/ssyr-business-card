@@ -195,7 +195,7 @@ def check_notification_defaults(browser, base):
             assert writes('card-announcement-subscribe')==int(public_requested and good), (entry,behavior,records)
             prompts=events('requests')
             assert len(prompts)==int(public_requested or private) and all(p['active'] for p in prompts),(behavior,prompts)
-            if good:assert len(events('subscribe'))==int(public or private)
+            if good:assert len(events('subscribe'))==int(public_requested or private)
             if public_requested and private and good:
                 assert set(public_bindings.values())==set(chat_bindings.values())
             assert not events('unsubscribe')
