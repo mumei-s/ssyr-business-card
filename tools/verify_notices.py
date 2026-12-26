@@ -628,7 +628,7 @@ def check_notices(browser,base):
     peer.evaluate("Object.defineProperty(navigator,'share',{configurable:true,value:async p=>{window.qaShared=p}})")
     peer.locator('#share-card').click()
     assert peer.evaluate('window.qaShared.url')==base+'shinji/'
-    assert peer.evaluate('window.qaShared.title')==\"S's-YR ｜ SHINJIの仕事名刺\"
+    assert peer.evaluate('window.qaShared.title')=="S's-YR ｜ SHINJIの仕事名刺"
     peer.locator('#chat-attachment-file').set_input_files({'name':'recipient.png','mimeType':'image/png','buffer':ATTACHMENT_PNG})
     expect(peer.locator('#chat-attachment-summary')).to_contain_text('recipient.png')
     peer.locator('#chat-send').click()
