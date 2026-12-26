@@ -50,7 +50,7 @@
    const form=new FormData();form.append('metadata',JSON.stringify({action:'owner-send',...fields}));form.append('file',file,file.name);
    return jsonRequest(url,{method:'POST',headers:{'Authorization':'Bearer '+access,'x-ssyr-attachment':'1'},body:form},65000);
  }
- async function downloadAttachment(data,m={},isCurrent=()=>true){
+ async function attachmentBlob(data,m={},isCurrent=()=>true){
    const u=new URL(String(data?.url||''));
    if(u.origin!==base||!u.pathname.startsWith('/storage/v1/object/sign/ssyr-shinji-private-chat/')||!u.searchParams.has('token')||!isCurrent())throw Error('添付の取得先を確認できません。');
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
@@ -66,8 +66,16 @@
    const head=prefix=>prefix.every((n,i)=>bytes[i]===n);
    const valid=mime==='image/png'&&head([137,80,78,71,13,10,26,10])||mime==='image/jpeg'&&head([255,216,255])||mime==='image/webp'&&ascii(0,4)==='RIFF'&&ascii(8,12)==='WEBP'||mime==='video/mp4'&&ascii(4,8)==='ftyp'||mime==='application/pdf'&&ascii(0,5)==='%PDF-';
    if(!valid)throw Error('添付ファイルの形式を確認できません。');
-   const filename=m.attachment_name||u.searchParams.get('download')||'添付ファイル';
-   const local=URL.createObjectURL(new Blob([bytes],{type:mime}));
+   return new Blob([bytes],{type:mime});
+ }
+ async function downloadAttachment(data,m={},isCurrent=()=>true){
+   const blob=await attachmentBlob(data,m,isCurrent);
+   showAttachment(blob,m,isCurrent);
+ }
+ function showAttachment(blob,m={},isCurrent=()=>true){
+   if(!isCurrent())return;
+   const mime=blob.type,filename=m.attachment_name||'添付ファイル';
+   const local=URL.createObjectURL(blob);
    const dialog=document.createElement('dialog');dialog.className='attachment-preview-dialog';
    dialog.setAttribute('aria-label','添付ファイルの表示');
    const header=el('div',undefined,'attachment-preview-head');
@@ -101,6 +109,72 @@
    const actions=el('div',undefined,'sent-edit-actions'),copy=el('button','リンクをコピー','button primary'),close=el('button','閉じる','button subtle');copy.type=close.type='button';actions.append(copy,close);dialog.append(actions);
    copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(u.href);copy.textContent='コピーしました'}catch{input.focus();input.select()}});
    close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>{input.value='';dialog.remove()},{once:true});document.body.append(dialog);dialog.showModal();
+ }
+ // Private attachments stay in this conversation, never in a public URL.
+ // Fetch visible images once, while video is downloaded only on a tap.
+ const inlineCache=new Map(),inlineViews=new Set();
+ let inlineBytes=0,inlineScope='',inlineCleanup=null;
+ function clearInlineCache(){
+   inlineCache.clear();inlineBytes=0;
+ }
+ function attachmentView(m,loadData,isCurrent,scope){
+   if(!m?.attachment_name||!Number.isSafeInteger(m.attachment_bytes)||m.attachment_bytes<=0||m.attachment_bytes>5*1024*1024)return null;
+   const image=['image/jpeg','image/png','image/webp'].includes(m.attachment_mime),video=m.attachment_mime==='video/mp4';
+   const box=el('div',undefined,'attachment-inline'),filename=el('span',m.attachment_name,'attachment-file-name');
+   filename.title=m.attachment_name;box.append(filename);
+   const button=el('button',image?'画像を表示':video?'▶ 動画を再生':m.attachment_mime==='application/pdf'?'PDFを開く':'添付を開く','button subtle attachment-inline-open');button.type='button';box.append(button);
+   const valid=()=>box.isConnected&&isCurrent();
+   if(!image&&!video){
+     button.addEventListener('click',async()=>{if(!valid()||button.disabled)return;button.disabled=true;
+       try{await downloadAttachment(await loadData(),m,valid)}catch(e){if(valid())button.textContent='もう一度開く'}finally{button.disabled=false}
+     });return box;
+   }
+   let media=null,local='',loaded=null,loading=false,seen=false,observer=null;
+   function onVisible(){if(observer&&!seen&&!document.hidden&&valid()){observer.unobserve(box);observer.observe(box)}}
+   const key=String(scope)+':'+m.id+':'+m.attachment_bytes+':'+m.attachment_mime;
+   async function load(){
+     if(!valid()||loading||loaded)return;
+     loading=true;button.disabled=true;button.textContent='読み込み中…';
+     try{
+       if(inlineScope!==scope){inlineScope=scope;clearInlineCache()}
+       let entry=inlineCache.get(key);
+       if(!entry){
+         const promise=Promise.resolve().then(loadData).then(data=>attachmentBlob(data,m,isCurrent));
+         entry={promise,size:0};inlineCache.set(key,entry);
+         promise.then(blob=>{
+           if(inlineCache.get(key)!==entry)return;
+           entry.size=blob.size;inlineBytes+=blob.size;
+           for(const [k,v] of inlineCache){if(inlineBytes<=12*1024*1024)break;if(k===key||!v.size)continue;inlineCache.delete(k);inlineBytes-=v.size}
+         },()=>{if(inlineCache.get(key)===entry)inlineCache.delete(key)});
+       }
+       const blob=await entry.promise;if(!valid())return;
+       loaded=blob;local=URL.createObjectURL(blob);
+       if(image){
+         media=document.createElement('img');media.alt=m.attachment_name;media.src=local;media.className='attachment-inline-image';media.decoding='async';
+         button.replaceChildren(media);button.classList.add('attachment-image-button');button.setAttribute('aria-label','画像を拡大');
+       }else{
+         media=document.createElement('video');media.className='attachment-inline-video';media.controls=true;media.playsInline=true;media.preload='metadata';media.src=local;
+         button.replaceWith(media);
+         const save=el('button','端末に保存','button subtle attachment-save');save.type='button';
+         save.addEventListener('click',()=>{if(valid()){const a=document.createElement('a');a.href=local;a.download=m.attachment_name;a.click()}});box.append(save);
+       }
+     }catch(e){if(valid())button.textContent=image?'画像を再読み込み':'動画を再読み込み'}
+     finally{loading=false;button.disabled=false}
+   }
+   button.addEventListener('click',()=>{if(loaded&&image&&valid())showAttachment(loaded,m,valid);else void load()});
+   if(image&&'IntersectionObserver'in window){
+     observer=new IntersectionObserver(entries=>{
+       if(entries.some(e=>e.isIntersecting)&&valid()&&!document.hidden&&!seen){seen=true;observer.disconnect();void load()}
+     });observer.observe(box);document.addEventListener('visibilitychange',onVisible);
+   }
+   const entry={box,cleanup(){document.removeEventListener('visibilitychange',onVisible);observer?.disconnect();if(media?.tagName==='VIDEO'){media.pause();media.removeAttribute('src');media.load()}if(local)URL.revokeObjectURL(local);local='';loaded=null;inlineViews.delete(entry)}};
+   inlineViews.add(entry);
+   if(!inlineCleanup){
+     inlineCleanup=new MutationObserver(()=>{for(const view of inlineViews)if(!view.box.isConnected)view.cleanup()});
+     inlineCleanup.observe(document.body,{childList:true,subtree:true});
+     window.addEventListener('pagehide',event=>{if(event.persisted)return;for(const view of [...inlineViews])view.cleanup();clearInlineCache()});
+   }
+   return box;
  }
  function attachmentButton(m,onClick){
    if(typeof m.attachment_name!=='string'||!m.attachment_name||!Number.isSafeInteger(m.attachment_bytes)||m.attachment_bytes<=0)return null;
@@ -359,5 +433,5 @@
  }
  const pushLabels={pending:'処理結果未確定',accepted:'通知サービス受付済み',failed:'通知送信失敗',expired:'端末登録期限切れ',disabled:'連絡を保存・通知OFF',unknown:'送信結果未確定'};
  function setBusy(root,busy){for(const b of root.querySelectorAll('button[type=submit]'))b.disabled=busy}
- window.SSYRNotice={base,url,$,call,uploadAttachment,uploadChatAttachment,downloadAttachment,showTransferHandoff,attachmentButton,config,wait,requestId,random,validToken,getDevice,setDevice,clearDevice,getThreads,rememberThread,forgetThread,findLinkedReceiver,readVisitorName,startReceiving,deviceForInvite,validThreadId,inviteFrom,date,el,messageDeleteButton,feedback,decode,publicAuthKey,auth,loginVerification,pushLabels,setBusy,pushSupported,requestPushPermission,preparePush,compatiblePush,pushBinding,pushSubscription,saveChatPush,stopChatPush,privateChoice,finishChatPush};
+ window.SSYRNotice={base,url,$,call,uploadAttachment,uploadChatAttachment,downloadAttachment,showTransferHandoff,attachmentButton,attachmentView,config,wait,requestId,random,validToken,getDevice,setDevice,clearDevice,getThreads,rememberThread,forgetThread,findLinkedReceiver,readVisitorName,startReceiving,deviceForInvite,validThreadId,inviteFrom,date,el,messageDeleteButton,feedback,decode,publicAuthKey,auth,loginVerification,pushLabels,setBusy,pushSupported,requestPushPermission,preparePush,compatiblePush,pushBinding,pushSubscription,saveChatPush,stopChatPush,privateChoice,finishChatPush};
 })();

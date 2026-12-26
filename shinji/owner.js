@@ -33,9 +33,9 @@
  let attachmentHelpersPromise=null;
  function attachmentHelpers(){
    const current=window.SSYRNotice;
-   if(typeof current?.uploadAttachment==='function'&&typeof current?.downloadAttachment==='function'&&current.downloadAttachment.constructor.name==='AsyncFunction'&&typeof current?.showTransferHandoff==='function')return Promise.resolve(current);
+   if(typeof current?.uploadAttachment==='function'&&typeof current?.downloadAttachment==='function'&&current.downloadAttachment.constructor.name==='AsyncFunction'&&typeof current?.showTransferHandoff==='function'&&typeof current?.attachmentView==='function')return Promise.resolve(current);
    if(!attachmentHelpersPromise)attachmentHelpersPromise=new Promise((resolve,reject)=>{
-     const script=document.createElement('script');script.src=new URL('notice-common.js?v=device-transfer-qr-20261226',ROOT).href;
+     const script=document.createElement('script');script.src=new URL('notice-common.js?v=inline-media-20261226',ROOT).href;
      script.onload=()=>typeof window.SSYRNotice?.uploadAttachment==='function'?resolve(window.SSYRNotice):reject(Error('添付の更新に失敗しました。画面を再読み込みしてください。'));
      script.onerror=()=>reject(Error('添付の更新に失敗しました。画面を再読み込みしてください。'));
      document.head.append(script);
@@ -632,7 +632,9 @@
          link.href=gift[1];link.rel='noreferrer';link.referrerPolicy='no-referrer';
          body.append(document.createElement('br'),link);
        }
-       const attach=ownerAttachmentButton(m,()=>void run(async()=>{if(selectedId!==id)throw Error('送信先をご確認ください。');const helper=await attachmentHelpers();const session=access;await helper.downloadAttachment(await ownerCall('owner-attachment-get',{contactId:id,id:m.id}),m,()=>selectedId===id&&access===session);feedback('添付を表示しました。')}));
+        const session=access,current=()=>selectedId===id&&access===session;
+        const loadAttachment=()=>{if(!current())throw Error('送信先をご確認ください。');return ownerCall('owner-attachment-get',{contactId:id,id:m.id})};
+        const attach=typeof N.attachmentView==='function'?N.attachmentView(m,loadAttachment,current,id+':'+session):ownerAttachmentButton(m,()=>void run(async()=>{const helper=await attachmentHelpers();await helper.downloadAttachment(await loadAttachment(),m,current);feedback('添付を表示しました。')}));
        if(attach)body.append(document.createElement('br'),attach);
        card.append(body,el('time',N.date(m.created_at)+(m.edited_at?' · 編集済み':'')+(mine?(m.read_at?' · 既読':waiting?' · 受取待ち':' · 未読'):'')));
        if(mine)card.append(el('small',waiting?'保存済み · 相手の受け取り待ち':m.push_status==='disabled'?'保存済み · 相手の通知 OFF':N.pushLabels[m.push_status]||'通知結果確認中'));

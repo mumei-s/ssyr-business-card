@@ -591,31 +591,31 @@ def check_notices(browser,base):
     peer.locator('#refresh').click()
     expect(peer_reply).to_have_count(0)
     expect(peer.locator('#message-list')).to_contain_text('相談です')
-    # Attachment bytes are fetched only when deliberately opened, and the signed URL
-    # never becomes a chat message, DOM link or navigated page.
+    # Visible images are direct previews, loaded lazily and enlarged without a second fetch.
+    # The signed URL never becomes a chat message, DOM link or navigated page.
     attach_item={'id':ATTACHMENT_ID,'title':'チャット','body':'添付ファイル','direction':'outbound','created_at':DATE,'read_at':DATE,'push_status':'accepted','attachment_name':'preview.png','attachment_mime':'image/png','attachment_bytes':len(ATTACHMENT_PNG)}
     threads[VID].insert(0,attach_item)
     for view in (peer,page):
         view.route(ATTACHMENT_URL,lambda r:r.fulfill(status=200,content_type='image/png',body=ATTACHMENT_PNG,headers=HEADERS))
-    before_attach=requests.count('attachment-get')+requests.count('owner-attachment-get')
     peer.locator('#refresh').click()
-    attach_button=peer.locator('#message-list').get_by_role('button',name='📎 preview.png',exact=False)
-    expect(attach_button).to_be_visible()
-    assert requests.count('attachment-get')+requests.count('owner-attachment-get')==before_attach
+    attach_box=peer.locator('#message-list .attachment-inline').filter(has_text='preview.png')
+    attach_box.scroll_into_view_if_needed()
+    expect(attach_box.locator('img')).to_have_js_property('naturalWidth',1)
+    expect(attach_box.locator('img')).to_have_attribute('src',__import__('re').compile('^blob:'))
     peer_url=peer.url
-    attach_button.click()
+    attach_box.get_by_role('button',name='画像を拡大').click()
     preview=peer.locator('.attachment-preview-dialog')
     expect(preview).to_be_visible()
-    expect(preview.locator('img')).to_have_attribute('src',__import__('re').compile('^blob:'))
     expect(preview.locator('img')).to_have_js_property('naturalWidth',1)
     assert peer.url==peer_url and ATTACHMENT_URL not in peer.content()
     preview.get_by_role('button',name='閉じる').click()
     expect(preview).to_have_count(0)
     page.locator('.contact-row').filter(has_text='ゲストさん').click()
-    owner_attach=page.locator('#history').get_by_role('button',name='📎 preview.png',exact=False)
-    expect(owner_attach).to_be_visible()
+    owner_attach=page.locator('#history .attachment-inline').filter(has_text='preview.png')
+    owner_attach.scroll_into_view_if_needed()
+    expect(owner_attach.locator('img')).to_have_js_property('naturalWidth',1)
     owner_url=page.url
-    owner_attach.click()
+    owner_attach.get_by_role('button',name='画像を拡大').click()
     owner_preview=page.locator('.attachment-preview-dialog')
     expect(owner_preview).to_be_visible()
     expect(owner_preview.locator('img')).to_have_attribute('src',__import__('re').compile('^blob:'))
@@ -625,6 +625,8 @@ def check_notices(browser,base):
     expect(owner_preview).to_have_count(0)
     assert requests.count('attachment-get')==1 and requests.count('owner-attachment-get')==1
     expect(peer.locator('#install-button')).to_be_visible()
+    expect(peer.locator('#install-button')).to_have_text('ホーム画面に追加')
+    assert peer.locator('.chat-install').evaluate("node=>Boolean(node.compareDocumentPosition(document.querySelector('#messages')) & Node.DOCUMENT_POSITION_FOLLOWING)")
     peer.evaluate("Object.defineProperty(navigator,'share',{configurable:true,value:async p=>{window.qaShared=p}})")
     peer.locator('#share-card').click()
     assert peer.evaluate('window.qaShared.url')==base+'shinji/'

@@ -175,3 +175,18 @@ footer{display:flex;flex-wrap:wrap;gap:.65rem 1rem;justify-content:center;paddin
 
 /* Chat controls: notification at top, navigation directly over messages. */
 .recipient-chat-page .chat-header-top{align-items:center;gap:.3rem}.recipient-chat-page .chat-header-top>h2{min-width:0;flex:1 1 auto;margin:0}.recipient-chat-page .chat-header-top #settings-panel{flex:0 1 auto;min-width:0;border:0;padding:0;margin:0}.recipient-chat-page .chat-header-top .chat-notification-label{flex:none}.recipient-chat-page .chat-header-top .chat-notification-bar{gap:.3rem;justify-content:flex-end}.recipient-chat-page .chat-header-top .chat-notification-settings .state{white-space:nowrap}.recipient-chat-page .chat-header-top .chat-notification-settings .actions{flex:none}.recipient-chat-page .chat-header-nav{justify-content:space-between;padding:.15rem 0 .3rem;margin:.1rem 0 .35rem;border-bottom:1px solid #7e919b}.recipient-chat-page .chat-header-nav button{min-height:44px}.recipient-chat-page #chat-notification-details #recover-page{font-size:.72rem;padding:.3rem .45rem}
+
+/* Chat-native media: no large filename buttons, no full-screen navigation. */
+.attachment-inline{display:grid;gap:.3rem;min-width:0;max-width:100%;margin:.25rem 0 .45rem}
+.attachment-file-name{font-size:.67rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.attachment-inline-open{justify-self:start;min-height:36px;padding:.3rem .55rem;font-size:.75rem}
+.attachment-inline .attachment-image-button{border:0;background:none;padding:0;display:block;min-height:44px;width:100%;max-width:100%}
+.attachment-inline-image{display:block;width:auto;max-width:100%;max-height:300px;height:auto;object-fit:contain;margin:0 auto;border-radius:5px}
+.attachment-inline-video{display:block;width:100%;max-width:100%;max-height:280px;border-radius:5px;background:#0b1115}
+.attachment-inline .attachment-save{justify-self:end;font-size:.7rem;min-height:36px;padding:.25rem .5rem}
+.bubble:has(.attachment-inline){width:min(88%,24rem);max-width:88%}
+.recipient-chat-page .chat-install{margin:.15rem 0 .35rem;gap:.35rem;justify-content:flex-start}
+.recipient-chat-page .chat-install button{min-height:36px;padding:.3rem .65rem;font-size:.76rem}
+.recipient-chat-page .chat-install p{flex-basis:100%;font-size:.72rem}
+.recipient-chat-page .chat-install p[hidden]{display:none!important}
+.recipient-chat-page .chat-install details{margin:0}
