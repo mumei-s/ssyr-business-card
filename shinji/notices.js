@@ -309,7 +309,7 @@
  function returnToCard(){
    // A link for an unavailable thread must not silently switch to a different saved chat.
    clearNotice();
-   location.replace(N.getThreads().length?'./':'./#announcement');
+   location.replace(N.getThreads().length?'./?view=card':'./#announcement');
  }
  function revealNotice(){
    if(document.hidden||!displayedNotice||!noticeRoute||location.hash!==noticeRoute.hash)return;

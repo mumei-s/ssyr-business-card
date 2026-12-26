@@ -5,6 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101417">
   <meta name="robots" content="noindex,nofollow">
+  <script>
+    // Keep the installed app identity and its existing start URL unchanged.
+    // Only a home-screen launch with an existing active device opens chat.
+    // Normal links, invites, announcements, and an explicit return to the card stay on the card.
+    (() => {
+      try {
+        if (location.hash || location.search || !(matchMedia('(display-mode: standalone)').matches || navigator.standalone === true)) return;
+        const device = localStorage.getItem('ssyr-card-device-v1') || '';
+        if (/^[a-f0-9]{64}$/.test(device)) location.replace('./notices.html');
+      } catch (_) { /* Unavailable storage: show the public card. */ }
+    })();
+  </script>
   <title>S's-YR（エスズ ワイアール）｜SHINJIの仕事名刺</title>
   <meta name="description" content="S's-YR（エスズ ワイアール）代表 SHINJIの仕事名刺。施工・業務支援、ポスティング、洗車、AI・デジタル制作のご相談はメールで。">
   <meta property="og:title" content="S's-YR ｜ SHINJIの仕事名刺">

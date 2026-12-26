@@ -743,6 +743,14 @@ def check_notices(browser,base):
     guest.on('pageerror',lambda e:errors.append(str(e)))
     card_url=base+'shinji/'
     before=list(requests)
+    # A home-screen app with no saved device still opens the public card.
+    home_unlinked=ordinary.new_page()
+    home_unlinked.add_init_script("""const native=window.matchMedia.bind(window);
+      window.matchMedia=q=>q==='(display-mode: standalone)'?{matches:true,addEventListener(){},removeEventListener(){}}:native(q);""")
+    home_unlinked.goto(card_url,wait_until='domcontentloaded')
+    expect(home_unlinked.locator('#card-chat-start')).to_be_visible()
+    assert home_unlinked.url==card_url
+    home_unlinked.close()
     guest.goto(card_url, wait_until='networkidle')
     entry=guest.locator('#card-chat-start')
     expect(entry).to_be_in_viewport()
@@ -805,6 +813,25 @@ def check_notices(browser,base):
     assert requests.count('subscribe')==before.count('subscribe')
     assert requests.count('claim')==before.count('claim')
     assert threads[COMMON_CONTACT]==[]
+
+    # Reuse the exact current device, like launching the installed app icon.
+    launch=ordinary.new_page()
+    launch.on('pageerror',lambda e:errors.append(str(e)))
+    launch.add_init_script("""const native=window.matchMedia.bind(window);
+      window.matchMedia=q=>q==='(display-mode: standalone)'?{matches:true,addEventListener(){},removeEventListener(){}}:native(q);""")
+    launch.goto(card_url,wait_until='domcontentloaded')
+    expect(launch.locator('#chat-accepted')).to_contain_text('招待を受け取りました')
+    assert launch.url==base+'shinji/notices.html'
+    launch.locator('a.home').click()
+    expect(launch.locator('#card-receive-open')).to_be_visible()
+    assert launch.url==card_url+'?view=card'
+    launch.goto(card_url+'#announcement',wait_until='domcontentloaded')
+    expect(launch.locator('#card-receive-open')).to_be_visible()
+    assert launch.url==card_url+'#announcement'
+    launch.close()
+    assert len(public_registrations)==1
+    assert requests.count('chat-send')==before.count('chat-send')
+    assert requests.count('subscribe')==before.count('subscribe')
 
     # The receipt survives reinstall and reauthentication until explicitly opened.
     page=ctx.new_page()
