@@ -9,6 +9,26 @@
  function isGiftInvite(){return !!inviteCode&&new URLSearchParams(location.search).get('v')==='share-2';}
  let noticeRoute=null,displayedNotice='',noticeAcknowledged=false,deferredNavigation=false;
  const drafts=new Map(), messageBodyKeys=new WeakMap();
+ let chatAttachment=null,resumeChoices=[];
+ const resumeKey='ssyr-shinji-recovery-v1';
+ function recoveryList(){try{const a=JSON.parse(localStorage.getItem(resumeKey)||'[]');return Array.isArray(a)?a.filter(x=>N.validToken(x.device)&&N.validThreadId(x.id)&&Number.isFinite(x.time)):[]}catch{return []}}
+ function saveRecovery(id,secret){if(!N.validThreadId(id)||!N.validToken(secret))throw Error('元の端末を確認してください。');const list=recoveryList().filter(x=>x.id!==id);localStorage.setItem(resumeKey,JSON.stringify([...list,{id,device:secret,time:Date.now()}].slice(-100)))}
+ function forgetRecovery(id){try{localStorage.setItem(resumeKey,JSON.stringify(recoveryList().filter(x=>x.id!==id)))}catch{}}
+ function renderRecovery(){
+   const panel=$('resume-panel');if(!panel)return;const choices=recoveryList().filter(x=>x.device!==device&&!N.getThreads().some(t=>t.device===x.device));
+   if(choices.map(x=>x.id).join()!==resumeChoices.map(x=>x.id).join()){
+     resumeChoices=choices;$('resume-select').replaceChildren(...choices.map(x=>{const option=el('option','以前の会話 '+N.date(new Date(x.time).toISOString()));option.value=x.id;return option}));
+   }
+   panel.hidden=!choices.length||!!inviteCode||!initial;$('resume-picker').hidden=choices.length<2;$('resume-chat').disabled=busy||!choices.length;
+   const anchor=contact?$('messages'):$('claim-panel');
+   if(contact){if(anchor.nextElementSibling!==panel)anchor.after(panel)}else if(anchor.previousElementSibling!==panel)anchor.before(panel);
+ }
+ function clearChatAttachment(){chatAttachment=null;if($('chat-attachment-file'))$('chat-attachment-file').value='';if($('chat-attachment-summary'))$('chat-attachment-summary').textContent='';if($('chat-attachment-clear'))$('chat-attachment-clear').hidden=true;$('chat-body').required=true}
+ function chooseChatAttachment(){
+   const f=$('chat-attachment-file').files?.[0];chatAttachment=null;pending=null;$('chat-attachment-summary').textContent='';$('chat-attachment-clear').hidden=true;$('chat-body').required=true;if(!f)return;
+   if(!contact||!N.validToken(device)||!['image/jpeg','image/png','image/webp','video/mp4','application/pdf'].includes(f.type)||!f.size||f.size>5*1024*1024){clearChatAttachment();feedback('画像・MP4・PDF（5 MiBまで）を選択してください。',true);return}
+   chatAttachment=f;$('chat-attachment-clear').hidden=false;$('chat-body').required=false;$('chat-attachment-summary').textContent=f.name+'（'+(f.size/1024/1024).toFixed(2)+' MiB）';writing=true;renderComposer();
+ }
  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const supported=N.pushSupported;
  let inspectedInvite='',inviteIsNew=false;
@@ -80,18 +100,31 @@
     $('disconnect').disabled=busy||!contact;
    $('refresh').disabled=busy;$('news').disabled=busy;
    $('chat-send').disabled=busy;$('claim-button').disabled=busy;
-   for(const button of $('message-list').querySelectorAll('.message-delete'))button.disabled=busy;
+   if($('chat-attachment-panel')){$('chat-attachment-panel').hidden=!contact;$('chat-attachment-file').disabled=busy||!contact;$('chat-attachment-clear').disabled=busy;$('chat-attachment-trigger').setAttribute('aria-disabled',String(busy||!contact));}if($('ios-install-warning'))$('ios-install-warning').hidden=!ios;renderRecovery();
+   for(const button of $('message-list').querySelectorAll('.message-delete,.sent-edit-button'))button.disabled=busy;
    $('claim-button').textContent=gift?'プレゼントを受け取る':inviteCode||$('invite').value.trim()?'チャットを開く':'SHINJIからの連絡を受け取る';
    renderComposer();
  }
  function renderComposer(){
    const acceptedEmpty=!!contact&&messageCount===0&&!displayedNotice;
-   const optional=acceptedEmpty&&!writing&&!$('chat-body').value;
+   const optional=acceptedEmpty&&!writing&&!$('chat-body').value&&!chatAttachment;
    $('chat-accepted').hidden=!acceptedEmpty;
    $('message-list').hidden=!messageCount;
    $('chat-latest').hidden=!messageCount;
    $('chat-compose-open').hidden=!optional;
    $('chat-form').hidden=optional||(N.validToken(device)&&(!contact||messageCount===null));
+ }
+ function recipientEditButton(m,bound,thread){
+   const button=el('button','編集','button sent-edit-button');button.type='button';
+   button.addEventListener('click',()=>{
+     const current=()=>device===bound&&contact?.id===thread;if(busy||!current())return;
+     const dialog=document.createElement('dialog');dialog.className='sent-edit-dialog';
+     const label=el('label','送信済みメッセージを編集');const input=document.createElement('textarea');input.className='sent-edit-input';input.rows=4;input.maxLength=2000;input.value=m.attachment_name&&m.body==='添付ファイル'?'':m.body;label.append(input);dialog.append(label);
+     const actions=el('div',undefined,'sent-edit-actions'),cancel=el('button','キャンセル','button'),save=el('button','保存','button primary');cancel.type=save.type='button';actions.append(cancel,save);dialog.append(actions);
+     document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});cancel.addEventListener('click',()=>dialog.close());
+     save.addEventListener('click',()=>void run(async()=>{if(!current()||(!input.value.trim()&&!m.attachment_name))throw Error('本文・会話をご確認ください。');await N.call('chat-edit',{device:bound,id:m.id,body:input.value,expectedEditedAt:m.edited_at||null});dialog.close();await refresh();feedback('本文を編集しました。')}));
+     dialog.showModal();input.focus();
+   });return button;
  }
  function badge(count){const label=$('chat-unread');label.hidden=!count;label.textContent=count?'未読 '+count+'件':'';window.dispatchEvent(new Event('ssyr-chat-unread-changed'))}
  // Read receipts are sent only for messages whose end is actually visible.
@@ -160,10 +193,10 @@
          link.href=gift[1];link.rel='noreferrer';link.referrerPolicy='no-referrer';
          body.append(document.createElement('br'),link);
        }else if(!mine)L.appendSample(body,m.body);
-       const attach=!mine&&typeof N.attachmentButton==='function'?N.attachmentButton(m,()=>{const bound=device,boundThread=thread;const current=()=>bound===device&&boundThread===contact?.id;void run(async()=>{if(!current())throw Error('チャットをご確認ください。');const result=await N.call('attachment-get',{device:bound,id:m.id});await N.downloadAttachment(result,m,current);feedback('添付を表示しました。')})}):null;
+       const attach=typeof N.attachmentButton==='function'?N.attachmentButton(m,()=>{const bound=device,boundThread=thread;const current=()=>bound===device&&boundThread===contact?.id;void run(async()=>{if(!current())throw Error('チャットをご確認ください。');const result=await N.call('attachment-get',{device:bound,id:m.id});await N.downloadAttachment(result,m,current);feedback('添付を表示しました。')})}):null;
        if(attach)body.append(document.createElement('br'),attach);
        article.append(body,el('time',''));
-       if(mine&&m.id)article.append(N.messageDeleteButton(run,()=>N.call('chat-delete',{device,id:m.id}),refresh));
+       if(mine&&m.id){article.append(recipientEditButton(m,device,thread));article.append(N.messageDeleteButton(run,()=>N.call('chat-delete',{device,id:m.id}),refresh));}
      }
      const time=article.querySelector('time');
      const date=N.date(m.created_at)+(m.edited_at?' · 編集済み':'')+(mine&&m.read_at?' · 既読':'');
@@ -210,7 +243,7 @@
    N.forgetThread(device);drafts.delete(device);device='';contact=null;pending=null;giftReceipt=false;
    if(noticeRoute)returnToCard();
    writing=false;
-   $('chat-body').value='';lastSignature='';renderMessages([]);render();
+   $('chat-body').value='';clearChatAttachment();lastSignature='';renderMessages([]);render();
  }
  function activateThread(next,summary){
    if(!summary)throw Error('会話を確認できません。もう一度お試しください。');
@@ -223,7 +256,7 @@
    if(N.validToken(device)&&device!==next)N.rememberThread(device,contact?.id);
    N.rememberThread(next,summary.id);N.setDevice(next);
    if(device!==next){
-     giftReceipt=false;
+     clearChatAttachment();giftReceipt=false;
      if(device&&$('chat-body').value)drafts.set(device,$('chat-body').value);
      else drafts.delete(device);
      $('chat-body').value=drafts.get(next)||'';pending=null;lastSignature='';
@@ -401,13 +434,17 @@
  })});
  $('thread-select').addEventListener('change',()=>{const next=threadChoices[$('thread-select').selectedIndex];if(next&&next!==device)void run(async()=>{await openSaved(next);feedback()})});
  $('chat-compose-open').addEventListener('click',()=>{writing=true;renderComposer();$('chat-body').focus()});
+ $('chat-attachment-file')?.addEventListener('change',chooseChatAttachment);
+ $('chat-attachment-clear')?.addEventListener('click',()=>{clearChatAttachment();pending=null});
  $('chat-form').addEventListener('submit',e=>{e.preventDefault();void run(async()=>{
-   const body=$('chat-body').value.trim();if(!body)throw Error('メッセージを入力してください。');
-   await ensureContact();
-   if(!pending||pending.body!==body)pending={body,requestId:N.requestId()};
-   const r=await N.call('chat-send',{device,body,requestId:pending.requestId});
+   const body=$('chat-body').value.trim(),file=chatAttachment;if(!body&&!file)throw Error('メッセージを入力してください。');
+   await ensureContact();if(file!==chatAttachment)throw Error('添付の送信先を確認してください。');
+   if(!pending||pending.body!==body||pending.file!==file)pending={body,file,requestId:N.requestId()};
+   const fields={device,body,requestId:pending.requestId};
+   if(file&&typeof N.uploadChatAttachment!=='function')throw Error('添付機能の更新が必要です。画面を再読み込みしてください。');
+   const r=file?await N.uploadChatAttachment(file,fields,device):await N.call('chat-send',fields);
    if(!r?.message)throw Error('送信結果を確認できません。再送してください。');
-   pending=null;$('chat-body').value='';
+   pending=null;$('chat-body').value='';clearChatAttachment();
    const push=r.message.push_status;
    const result=push==='disabled'?'相手の通知はOFFまたは未登録です。':N.pushLabels[push]||'通知結果未確定';
    feedback('メッセージを送信しました。 '+result,push==='failed'||push==='expired'||push==='unknown');
@@ -430,9 +467,9 @@
  $('test').addEventListener('click',()=>void run(async()=>{const r=await N.call('test',{device});feedback(r.status==='accepted'?'テスト通知を送信しました。端末に表示されるかご確認ください。':N.pushLabels[r.status]||'通知の送信結果を確認できませんでした。',r.status!=='accepted');await refresh()}));
  $('stop').addEventListener('click',()=>void run(async()=>{await N.stopChatPush(device);await refresh();feedback('この会話の通知をOFFにしました。')}));
  $('disconnect').addEventListener('click',()=>{
-    if(!contact||busy||noticeRoute||!confirm('このチャットの端末連携を解除しますか？ 再接続には新しい招待が必要です。'))return;
+    if(!contact||busy||noticeRoute||!confirm('このチャットの連携を解除しますか？ 同じ端末なら再連携できます。'))return;
     void run(async()=>{
-      const old=device;
+      const old=device;saveRecovery(contact.id,old);
       await N.call('disconnect',{device:old});
       forgetCurrentThread();
       for(const saved of N.getThreads()){
@@ -441,6 +478,11 @@
       feedback('このチャットの端末連携を解除しました。');
     })
   });
+ $('resume-chat')?.addEventListener('click',()=>void run(async()=>{
+   const record=resumeChoices.find(x=>x.id===$('resume-select').value)||resumeChoices[0];if(!record)throw Error('以前の会話が見つかりません。');
+   const result=await N.call('resume-chat',{contactId:record.id,device:record.device});if(result.contact?.id!==record.id)throw Error('再連携先を確認できません。');
+   activateThread(record.device,result.contact);forgetRecovery(record.id);await refresh();feedback('以前のチャットに再連携しました。通知は必要に応じてONにしてください。');
+ }));
  $('news').addEventListener('change',()=>{const selected=$('news').checked;void run(async()=>{await ensureContact();const r=await N.call('preferences',{device,muumeiNews:selected});contact=r.contact;feedback('設定を保存しました。')})});
  $('refresh').addEventListener('click',()=>void run(async()=>{await refresh();feedback('更新しました。');if(supported&&(!worker||!key))void prepare().catch(()=>{})}));
  async function quietRefresh(){
@@ -456,7 +498,7 @@
  });
  navigator.serviceWorker?.addEventListener?.('message',e=>{if(e.data?.type==='ssyr-chat-update')void quietRefresh()});
  setInterval(quietRefresh,30000);
- $('recover-page').addEventListener('click',()=>{if((busy||$('chat-body').value.trim())&&!confirm('画面を再読み込みします。未送信の入力は消えることがあります。送信中だった場合は履歴をご確認ください。'))return;location.reload()});
+ $('recover-page').addEventListener('click',()=>{if((busy||$('chat-body').value.trim()||chatAttachment)&&!confirm('画面を再読み込みします。未送信の入力は消えることがあります。送信中だった場合は履歴をご確認ください。'))return;location.reload()});
  // Render immediately, even while the first read or notification preparation is pending.
  initial=true;render();
  function handleNotification(){

@@ -66,7 +66,7 @@
   });
 
   // Each installing page is in the same directory as its own worker.
-  if ('serviceWorker' in navigator && window.isSecureContext) {
+  if (!document.currentScript?.dataset.skipWorker && 'serviceWorker' in navigator && window.isSecureContext) {
     navigator.serviceWorker.register('./sw.js', {scope: './', updateViaCache: 'none'}).catch(() => {});
   }
   render();

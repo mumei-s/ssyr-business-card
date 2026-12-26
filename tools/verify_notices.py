@@ -4,6 +4,8 @@ import hashlib
 import json
 import struct
 import zlib
+from email import policy
+from email.parser import BytesParser
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
@@ -12,6 +14,7 @@ from playwright.sync_api import expect
 API = 'https://slamzhgsawfnmwlejgqp.supabase.co/functions/v1/ssyr-card'
 AUTH = 'https://slamzhgsawfnmwlejgqp.supabase.co/auth/v1/'
 HEADERS = {'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'}
+INBOUND_ATTACHMENT_ID='abababab-abab-4bab-8bab-abababababab'
 ATTACHMENT_ID='efefefef-efef-4fef-8fef-efefefefefef'
 ATTACHMENT_URL='https://slamzhgsawfnmwlejgqp.supabase.co/storage/v1/object/sign/ssyr-shinji-private-chat/test/preview?token=synthetic'
 def png_chunk(kind,data):
@@ -103,6 +106,7 @@ def check_notices(browser,base):
         VID: [{'id': CID, 'title': 'テスト連絡', 'body': '受信した連絡', 'created_at': DATE, 'read_at': None}],
         CID: [{'id': NEW, 'title': 'チャット', 'body': '既知の相手との履歴', 'direction': 'outbound', 'created_at': DATE, 'read_at': DATE}],
     }
+    recovery_devices={}
     state={'delay_status':False,'delay_list':False,'linked':False,'news':False,'owner_setup':False,'owner_session':False,'owner_enabled':False,'unread':1,'saved':[dict(MANUAL)]}
     ctx.add_init_script("""(() => {
       const scopes=new Map();
@@ -137,6 +141,17 @@ def check_notices(browser,base):
             r.fulfill(status=204,headers=HEADERS);return
         if r.request.method=='GET':
             r.fulfill(json={'ok':True,'version':1,'vapidPublicKey':key},headers=HEADERS);return
+        if r.request.headers.get('x-ssyr-attachment')=='2':
+            raw=r.request.post_data_buffer
+            content_type=r.request.headers['content-type']
+            parts=BytesParser(policy=policy.default).parsebytes(('Content-Type: '+content_type+'\r\nMIME-Version: 1.0\r\n\r\n').encode()+raw)
+            fields={part.get_param('name',header='content-disposition'):part for part in parts.iter_parts()}
+            b=json.loads(fields['metadata'].get_payload(decode=True))
+            assert b['action']=='chat-send' and device_contacts[b['device']]==VID and r.request.headers['authorization']=='Bearer '+b['device']
+            assert fields['file'].get_payload(decode=True)==ATTACHMENT_PNG and fields['file'].get_filename()=='recipient.png'
+            item={'id':INBOUND_ATTACHMENT_ID,'title':'チャット','body':b['body'] or '添付ファイル','direction':'inbound','created_at':DATE,'read_at':DATE,'push_status':'accepted','attachment_name':'recipient.png','attachment_mime':'image/png','attachment_bytes':len(ATTACHMENT_PNG)}
+            threads[VID].insert(0,item);requests.append('recipient-attachment')
+            r.fulfill(json={'message':item},headers=HEADERS);return
         b=r.request.post_data_json;a=b['action'];requests.append(a)
         def done(body,status=200):r.fulfill(status=status,json=body,headers=HEADERS)
         def summary():return {'id':device_contacts.get(b.get('device')),'displayName':{VID:'ゲストさん',CID:'既知の相手',FIRST_CONTACT:FIRST_NAME,COMMON_CONTACT:COMMON_NAME}.get(device_contacts.get(b.get('device')),'ゲスト'),'enabled':b.get('device') in push_bindings,'pushBinding':push_bindings.get(b.get('device')),'muumeiNews':state['news']}
@@ -197,7 +212,7 @@ def check_notices(browser,base):
             if not state['linked'] or b['device'] not in device_contacts:done({'error':'未登録'},401);return
             done({'contact':summary(),'messages':threads[device_contacts[b['device']]]})
         elif a=='attachment-get':
-            assert device_contacts[b['device']]==VID and b['id']==ATTACHMENT_ID
+            assert device_contacts[b['device']]==VID and b['id'] in (ATTACHMENT_ID,INBOUND_ATTACHMENT_ID)
             done({'url':ATTACHMENT_URL})
         elif a=='chat-send':
             assert state['linked'] and device_contacts[b['device']]==VID and b['requestId']
@@ -205,8 +220,12 @@ def check_notices(browser,base):
             item = {'id':mid,'title':'チャット','body':b['body'],'direction':'inbound','created_at':DATE,'read_at':None,'push_status':'accepted'}
             threads[VID].insert(0,item)
             done({'message':item})
+        elif a=='chat-edit':
+            assert device_contacts[b['device']]==VID and b['id']==SECOND_MID and b['body']=='通信待ち中も送信・編集'
+            row=next(x for x in threads[VID] if x['id']==SECOND_MID and x['direction']=='inbound');row.update(body=b['body'],edited_at=DATE)
+            done({'ok':True})
         elif a=='chat-delete':
-            assert device_contacts[b['device']]==VID and b['id']==SECOND_MID
+            assert device_contacts[b['device']]==VID and b['id'] in (SECOND_MID,INBOUND_ATTACHMENT_ID)
             threads[VID] = [m for m in threads[VID] if m['id'] != b['id']]
             done({'ok':True})
         elif a=='subscribe':
@@ -225,7 +244,12 @@ def check_notices(browser,base):
             row=next(m for m in threads[device_contacts[b['device']]] if m['id']==b['id'])
             row['read_at']=DATE
             done({'ok':True})
-        elif a=='disconnect':state['linked']=False;push_bindings.pop(b['device'],None);done({'ok':True})
+        elif a=='disconnect':
+            recovery_devices[b['device']]=device_contacts[b['device']]
+            state['linked']=False;push_bindings.pop(b['device'],None);done({'ok':True})
+        elif a=='resume-chat':
+            assert recovery_devices.pop(b['device'])==b['contactId']
+            state['linked']=True;done({'contact':summary()})
         elif a=='card-owner-setup':
             if state['owner_setup'] or b.get('code')!='A'*20:done({'error':'初回設定コードの期限・使用状況を確認してください。'},401);return
             assert b['password']=='SyntheticCardPassword123'
@@ -278,7 +302,7 @@ def check_notices(browser,base):
                 assert start['invite']==b['invite']
                 done(start)
             elif a=='owner-attachment-get':
-                assert b['contactId']==VID and b['id']==ATTACHMENT_ID
+                assert b['contactId']==VID and b['id'] in (ATTACHMENT_ID,INBOUND_ATTACHMENT_ID)
                 done({'url':ATTACHMENT_URL})
             elif a=='owner-history':
                 if b['contactId']==CID and state.pop('delay_history', False):
@@ -390,6 +414,12 @@ def check_notices(browser,base):
     page.locator('#refresh').click()
     expect(player).to_have_count(0)
     sent = page.locator('#message-list article').filter(has_text='通信待ち中も送信')
+    sent.get_by_role('button',name='編集').click()
+    page.locator('.sent-edit-input').fill('通信待ち中も送信・編集')
+    page.locator('.sent-edit-dialog').get_by_role('button',name='保存').click()
+    expect(sent).to_contain_text('通信待ち中も送信・編集')
+    expect(sent).to_contain_text('編集済み')
+    expect(page.locator('#message-list .theirs').get_by_role('button',name='編集')).to_have_count(0)
     page.once('dialog',lambda dialog:dialog.dismiss())
     sent.get_by_role('button',name='削除').click()
     expect(sent).to_be_visible()
@@ -584,6 +614,19 @@ def check_notices(browser,base):
     owner_preview.get_by_role('button',name='閉じる').click()
     expect(owner_preview).to_have_count(0)
     assert requests.count('attachment-get')==1 and requests.count('owner-attachment-get')==1
+    expect(peer.locator('#install-button')).to_be_visible()
+    peer.locator('#chat-attachment-file').set_input_files({'name':'recipient.png','mimeType':'image/png','buffer':ATTACHMENT_PNG})
+    expect(peer.locator('#chat-attachment-summary')).to_contain_text('recipient.png')
+    peer.locator('#chat-send').click()
+    mine=peer.locator('#message-list article.mine').filter(has_text='recipient.png')
+    expect(mine).to_be_visible()
+    expect(mine.get_by_role('button',name='編集')).to_be_visible()
+    assert requests.count('recipient-attachment')==1
+    page.locator('.contact-row').filter(has_text='ゲストさん').click()
+    expect(page.locator('#history article.theirs').filter(has_text='recipient.png')).to_be_visible()
+    peer.once('dialog',lambda d:d.accept())
+    mine.get_by_role('button',name='削除').click()
+    expect(mine).to_have_count(0)
     threads[VID].remove(attach_item)
     peer.locator('#refresh').click()
     page.locator('.contact-row').filter(has_text='ゲストさん').click()
@@ -846,6 +889,19 @@ def check_notices(browser,base):
     expect(receiver.locator('#card-chat-start')).to_be_hidden()
     receiver.wait_for_function('window.badgeCalls.at(-1) === 0')
     assert requests.count('subscribe')==before.count('subscribe')
+    receiver.locator('#card-receive-open').click()
+    expect(receiver.locator('#message-list .theirs').filter(has_text=next_body)).to_be_visible()
+    old_device=receiver.evaluate("localStorage.getItem('ssyr-card-device-v1')")
+    receiver.once('dialog',lambda d:d.accept())
+    receiver.locator('#disconnect').click()
+    expect(receiver.locator('#resume-chat')).to_be_visible()
+    receiver.reload()
+    expect(receiver.locator('#resume-chat')).to_be_visible()
+    receiver.locator('#resume-chat').click()
+    expect(receiver.locator('#message-list .theirs').filter(has_text=next_body)).to_be_visible()
+    assert receiver.evaluate("localStorage.getItem('ssyr-card-device-v1')")==old_device
+    expect(receiver.locator('#resume-panel')).to_be_hidden()
+    assert requests.count('resume-chat')==1
     new_recipient.close()
 
     # A personal invite also signals acceptance before the visitor writes.

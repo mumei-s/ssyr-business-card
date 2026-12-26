@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101417"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://slamzhgsawfnmwlejgqp.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'"><title>連絡室 | S's-YR</title><link rel="manifest" href="./manifest.webmanifest?v=badge-2"><link rel="apple-touch-icon" href="./logo-spectrum.webp"><link rel="stylesheet" href="./notices.css?v=attachment-preview-20261226"><script src="./notice-common.js?v=attachment-preview-20261226" defer></script><script src="./announcement-push.js?v=notify-default-1" defer></script><script src="./chat-unread.js?v=card-badge-1" defer></script><script src="./announcement.js?v=teaser-1" defer></script><script src="./chat-layout.js?v=2" defer></script><script src="./notices.js?v=attachment-preview-20261226" defer></script>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101417"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://slamzhgsawfnmwlejgqp.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'"><title>連絡室 | S's-YR</title><link rel="manifest" href="./manifest.webmanifest?v=badge-2"><link rel="apple-touch-icon" href="./logo-spectrum.webp"><link rel="stylesheet" href="./notices.css?v=recipient-chat-20261226"><script src="./notice-common.js?v=recipient-chat-20261226" defer></script><script src="./announcement-push.js?v=notify-default-1" defer></script><script src="./chat-unread.js?v=card-badge-1" defer></script><script src="./announcement.js?v=teaser-1" defer></script><script src="./chat-layout.js?v=2" defer></script><script src="./notices.js?v=recipient-chat-20261226" defer></script>
   <link rel="icon" type="image/png" sizes="96x96" href="./brand-96.png?v=share-2">
   <link rel="shortcut icon" href="./brand-96.png?v=share-2" type="image/png">
   <meta property="og:site_name" content="S's-YR">
@@ -12,7 +12,7 @@
   <meta property="og:image:height" content="256">
   <meta property="og:image:alt" content="S's-YR 銀白ロゴ">
   <meta property="og:url" content="https://mumei-s.github.io/ssyr-business-card/shinji/notices.html">
-</head><body class="recipient-chat-page">
+<script src="./install.js?v=recipient-chat-20261226" data-skip-worker="1" defer></script></head><body class="recipient-chat-page">
 <main class="sheet"><header class="masthead"><a class="home" href="./">← 名刺へ</a><div class="signature"><img src="./logo-silver.webp" alt="" width="52" height="52"><div><span class="eyebrow" id="entry-eyebrow">S's-YR</span><h1 id="entry-heading">SHINJIからのお知らせ</h1><p id="entry-description">メールアドレス不要</p></div></div></header>
   <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
   <section class="panel compact-panel" id="claim-panel" hidden>
@@ -54,7 +54,9 @@
     <form id="chat-form" class="chat-composer" hidden>
       <label class="sr-only" for="chat-body">メッセージ</label>
       <textarea id="chat-body" rows="3" maxlength="2000" placeholder="メッセージを入力…" required></textarea>
-      <button type="submit" id="chat-send" class="primary">チャット送信</button>
+      <div id="chat-attachment-panel" hidden><input type="file" id="chat-attachment-file" class="sr-only" accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf" aria-label="添付ファイルを選択"><label for="chat-attachment-file" class="button" id="chat-attachment-trigger">📎 添付</label><button type="button" id="chat-attachment-clear" class="subtle" hidden>解除</button></div>
+      <button type="submit" id="chat-send" class="primary">送信</button>
+      <p id="chat-attachment-summary" role="status"></p>
     </form>
     <div class="chat-footer-controls">
     <details id="chat-notification-details" class="auth-options chat-notification-details"><summary>通知の詳細</summary>
@@ -67,6 +69,8 @@
     <div class="chat-bottom-actions"><button type="button" id="disconnect" hidden>連携解除</button></div>
     </div>
   </section>
+  <section id="resume-panel" class="resume-panel" hidden><label id="resume-picker" hidden>再連携する会話<select id="resume-select"></select></label><button type="button" id="resume-chat" class="subtle">以前のチャットに再連携</button></section>
+  <div class="chat-install"><button type="button" id="install-button" class="subtle" hidden>ホーム画面に追加</button><p id="install-status" hidden role="status"></p><details id="install-guide" hidden><summary>ホーム画面への追加方法</summary><p id="install-hint"></p><p id="ios-install-warning" hidden>iPhoneでは追加先に以前の会話が自動で引き継がれない場合があります。会話が出ない場合は元のブラウザーから開いてください。</p></details></div>
   <div class="connection-recovery"><button id="recover-page" type="button">画面を再読み込み</button></div>
   <footer><a href="mailto:ss526s-syr@yahoo.co.jp">通常のメールを送る</a><a href="./">デジタル名刺に戻る</a></footer>
 </main></body></html>

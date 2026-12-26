@@ -84,6 +84,11 @@
    close.addEventListener('click',()=>dialog.close());
    try{document.body.append(dialog);dialog.showModal()}catch(error){cleanup();throw error}
  }
+ async function uploadChatAttachment(file,fields,device){
+   if(business||!validToken(device)||!file||!file.size||file.size>5*1024*1024)throw Error('添付は5 MiBまでです。');
+   const form=new FormData();form.append('metadata',JSON.stringify({action:'chat-send',...fields,device}));form.append('file',file,file.name);
+   return jsonRequest(url,{method:'POST',headers:{'Authorization':'Bearer '+device,'x-ssyr-attachment':'2'},body:form},65000);
+ }
  function attachmentButton(m,onClick){
    if(typeof m.attachment_name!=='string'||!m.attachment_name||!Number.isSafeInteger(m.attachment_bytes)||m.attachment_bytes<=0)return null;
    const b=el('button','📎 '+m.attachment_name+'（'+(m.attachment_bytes/1024/1024).toFixed(2)+' MiB）','button primary');
@@ -341,5 +346,5 @@
  }
  const pushLabels={pending:'処理結果未確定',accepted:'通知サービス受付済み',failed:'通知送信失敗',expired:'端末登録期限切れ',disabled:'連絡を保存・通知OFF',unknown:'送信結果未確定'};
  function setBusy(root,busy){for(const b of root.querySelectorAll('button[type=submit]'))b.disabled=busy}
- window.SSYRNotice={base,url,$,call,uploadAttachment,downloadAttachment,attachmentButton,config,wait,requestId,random,validToken,getDevice,setDevice,clearDevice,getThreads,rememberThread,forgetThread,findLinkedReceiver,readVisitorName,startReceiving,deviceForInvite,validThreadId,inviteFrom,date,el,messageDeleteButton,feedback,decode,publicAuthKey,auth,loginVerification,pushLabels,setBusy,pushSupported,requestPushPermission,preparePush,compatiblePush,pushBinding,pushSubscription,saveChatPush,stopChatPush,privateChoice,finishChatPush};
+ window.SSYRNotice={base,url,$,call,uploadAttachment,uploadChatAttachment,downloadAttachment,attachmentButton,config,wait,requestId,random,validToken,getDevice,setDevice,clearDevice,getThreads,rememberThread,forgetThread,findLinkedReceiver,readVisitorName,startReceiving,deviceForInvite,validThreadId,inviteFrom,date,el,messageDeleteButton,feedback,decode,publicAuthKey,auth,loginVerification,pushLabels,setBusy,pushSupported,requestPushPermission,preparePush,compatiblePush,pushBinding,pushSubscription,saveChatPush,stopChatPush,privateChoice,finishChatPush};
 })();
