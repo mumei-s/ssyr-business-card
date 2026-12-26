@@ -70,7 +70,9 @@
    $('device-guide').textContent=guide;
    $('push-guide').textContent=registered?'このチャットの新着だけを端末に通知します。':!supported||permission==='denied'?'新着はこの名刺からも確認できます。':'このチャットの新着だけを端末に通知できます。';
    $('enable').disabled=busy||!supported||preparing||registered||permission==='denied';
-   $('enable').textContent=contact?.enabled&&!registered?'チャット通知を再設定':'チャット通知をONにする';
+   $('enable').textContent=contact?.enabled&&!registered?'再設定':'ONにする';
+   $('enable').hidden=registered||!supported||permission==='denied';
+   $('stop').hidden=!contact?.enabled;
    $('test').disabled=busy||!registered;
    $('stop').disabled=busy||!contact?.enabled;
    $('disconnect').hidden=!contact||!!noticeRoute;

@@ -787,7 +787,10 @@ def check_notices(browser,base):
     expect(receiver.locator('#card-chat-unread-count')).to_contain_text('1件')
     receiver.wait_for_function('window.badgeCalls.at(-1) === 1')
     card_unread.click()
-    expect(receiver.locator('#message-list .theirs').filter(has_text=next_body)).to_be_visible()
+    next_message=receiver.locator('#message-list .theirs').filter(has_text=next_body)
+    expect(next_message).to_be_visible()
+    # The notification controls must not falsely acknowledge content outside the viewport.
+    next_message.scroll_into_view_if_needed()
     expect(receiver.locator('#chat-unread')).to_be_hidden()
     assert next(m for m in threads[FIRST_CONTACT] if m['id']==next_id)['read_at']
     with receiver.expect_response(lambda response: response.url==API and response.request.method=='POST' and response.request.post_data_json.get('action')=='chat-unread'):
