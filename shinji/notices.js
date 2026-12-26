@@ -41,7 +41,7 @@
    $('entry-heading').textContent=gift?'SHINJIからのお届けもの':giftReceipt?'プレゼントを受け取りました':"S's-YR チャット";
    $('entry-eyebrow').textContent=gift||giftReceipt?'A GIFT FROM SHINJI':'PRIVATE CORRESPONDENCE';
    $('entry-description').textContent=gift?'メールアドレスやアカウント登録は不要です。':giftReceipt?'感想やお礼は下から返信できます。':'メールアドレス不要のチャット';
-   $('claim-notification-caption').textContent=gift?'SHINJIからの新着のお知らせを端末に通知する':'SHINJIからの個別チャットの新着を端末に通知する';
+   $('claim-notification-caption').textContent='個別チャットの新着通知を受け取る';
    document.title=gift||giftReceipt?"プレゼント | S's-YR":"チャット | S's-YR";
    const privateInvite=!!(inviteCode||$('invite').value.trim());
    const gameRecipient=initial&&!busy&&!privateInvite&&!document.hidden&&N.validThreadId(contact?.id)&&N.validToken(device)?device:'';
@@ -68,9 +68,9 @@
      needsRepair?'保存された通知設定と、この端末の登録が一致していません。「通知を再設定」で登録し直せます。':'';
    $('device-guide').hidden=!guide;
    $('device-guide').textContent=guide;
-   $('push-guide').textContent=registered?'この会話の新着をこの端末に通知します。':!supported||permission==='denied'?'新着はこの名刺からも確認できます。':'SHINJIからの新着をこの端末で受け取るには、この会話の通知をONにしてください。';
+   $('push-guide').textContent=registered?'このチャットの新着だけを端末に通知します。':!supported||permission==='denied'?'新着はこの名刺からも確認できます。':'このチャットの新着だけを端末に通知できます。';
    $('enable').disabled=busy||!supported||preparing||registered||permission==='denied';
-   $('enable').textContent=contact?.enabled&&!registered?'通知を再設定':'通知をONにする';
+   $('enable').textContent=contact?.enabled&&!registered?'チャット通知を再設定':'チャット通知をONにする';
    $('test').disabled=busy||!registered;
    $('stop').disabled=busy||!contact?.enabled;
    $('disconnect').hidden=!contact||!!noticeRoute;

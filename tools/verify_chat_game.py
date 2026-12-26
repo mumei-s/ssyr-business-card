@@ -109,28 +109,20 @@ def check_chat_game(browser, base):
         assign(contacts[0])
         other.goto(chat)
         other.wait_for_load_state('networkidle')
-        link = other.locator('#chat-game-url')
-        expect(link).to_be_hidden()
-        assert link.get_attribute('href') is None
-        assert ('game-access',second) in calls and ('game-open',second) not in calls
+        expect(other.locator('#chat-game-url')).to_have_count(0)
+        assert ('game-access',second) not in calls and ('game-open',second) not in calls
         reader.goto(chat+'#invite='+'d'*64)
         reader.wait_for_load_state('networkidle')
-        expect(reader.locator('#chat-game-url')).to_be_hidden()
+        expect(reader.locator('#chat-game-url')).to_have_count(0)
         assert ('game-access',first) not in calls
         reader.locator('#dismiss-invite').click()
-        link = reader.locator('#chat-game-url')
-        expect(link).to_have_attribute('href',game)
-        expect(link).to_have_text(game)
-        expect(reader.locator('#chat-game-message')).to_have_text(test_message)
-        for path, fields in [('release.json',{'json':{'version':1,'ready':False}}),('index.html',{'status':404})]:
-            reader.route(game+path, lambda route: route.fulfill(**fields))
-            reader.reload(wait_until='networkidle')
-            expect(link).to_be_hidden()
-            assert link.get_attribute('href') is None
-            reader.unroute(game+path)
-        reader.reload()
-        expect(link).to_have_attribute('href',game)
+        expect(reader.locator('#chat-game-url')).to_have_count(0)
+        assert ('game-access',first) not in calls
+        # The game is no longer exposed through the chat; direct access remains gated.
         assert reader.request.get(game+'release.json').json()['ready'] is True
+        other.goto(game)
+        expect(other.locator('#game-status')).to_contain_text('許可')
+        expect(other.locator('#game-frame')).to_have_count(0)
         reader.context.route(game+'game.pack', lambda r: r.fulfill(body=base64.b64decode(fixture['pack']),content_type='application/octet-stream'))
         reader.goto(game)
         expect(reader.frame_locator('#game-frame').locator('#arena')).to_have_text('保護されたテスト画面')
@@ -141,17 +133,17 @@ def check_chat_game(browser, base):
         expect(reader.locator('#game-frame')).to_have_count(0)
         reader.reload(wait_until='networkidle')
         expect(reader.locator('#game-frame')).to_be_hidden()
-        other.reload()
-        expect(other.locator('#chat-game-url')).to_have_attribute('href',game)
+        other.goto(chat)
+        expect(other.locator('#chat-game-url')).to_have_count(0)
         admin.locator('#owner-game-remove').click()
         expect(admin.locator('#owner-game-current')).to_contain_text('ありません')
         other.reload(wait_until='networkidle')
-        expect(other.locator('#chat-game-url')).to_be_hidden()
+        expect(other.locator('#chat-game-url')).to_have_count(0)
         contacts[0]['revoked_at'] = contacts[0]['linked_at']
         reader.goto(chat)
         expect(reader.locator('#claim-form')).to_be_visible()
-        expect(reader.locator('#chat-game-url')).to_be_hidden()
+        expect(reader.locator('#chat-game-url')).to_have_count(0)
     finally:
         for context in contexts:
             context.close()
-    print('PASS owner assignment, two chat credentials, protected launcher, release gate, transfer and revocation')
+    print('PASS owner assignment, two chat credentials, protected launcher, no chat game link, transfer and revocation')

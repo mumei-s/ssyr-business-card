@@ -67,7 +67,7 @@
     entry.hidden = true;
     form.hidden = true;
     status.textContent = confirmed
-      ? '招待を受け取りました。メッセージを送らなくても、新着はこの名刺に表示されます。端末通知のON・OFFは、チャットを開いて設定できます。'
+      ? '招待を受け取りました。メッセージを送らなくても、新着はこの名刺に表示されます。個別チャットの通知はチャット上部でON・OFFにできます。'
       : 'このブラウザーの会話は、チャット画面から確認できます。';
     open.href = N.validThreadId(threadId) ? './notices.html#thread=' + threadId : './notices.html';
     open.hidden = false;
@@ -110,10 +110,9 @@
     try {
       const nickname = N.readVisitorName(name);
       const permission = privateChoice.checked && !privateChoice.disabled && !N.getThreads().length ? N.requestPushPermission() : null;
-      const cardNotifications = window.SSYRAnnouncementPush?.fromGesture();
       const result = await N.startReceiving(nickname);
       showConnected(result.contact.id);
-      const [privateResult] = await Promise.all([N.finishChatPush(result, permission), Promise.resolve(cardNotifications).catch(() => {})]);
+      const privateResult = await N.finishChatPush(result, permission);
       if (privateResult) status.textContent = '招待を受け取りました。' + privateResult;
       continueToChat(result.contact.id);
     } catch (error) {

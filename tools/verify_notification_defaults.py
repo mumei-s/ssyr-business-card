@@ -151,7 +151,7 @@ def check_notification_defaults(browser, base):
 
             page.goto(home+'#announcement' if entry=='name' else home)
             top=page.locator('#announcement-default')
-            public_choice=page.locator('#card-announcement-default')
+            expect(page.locator('#card-announcement-default')).to_have_count(0)
             reply_choice=page.locator('#card-private-default')
             read=page.locator('#announcement-open')
             name=page.locator('#card-receive-name')
@@ -167,13 +167,11 @@ def check_notification_defaults(browser, base):
                 expect(reply_choice).to_be_disabled()
             else:
                 expect(top).to_be_checked()
-                expect(public_choice).to_be_checked()
                 expect(reply_choice).to_be_checked()
                 expect(page.locator('#announcement-default-status')).to_contain_text('許可待ち')
             assert not events('requests') and not events('subscribe')
             assert not chat_bindings and not public_bindings
             if not public and behavior!='unsupported':top.uncheck()
-            expect(public_choice).to_have_js_property('checked',public)
             if not private and behavior!='unsupported':reply_choice.uncheck()
             if entry=='teaser':
                 read.click()
@@ -193,11 +191,12 @@ def check_notification_defaults(browser, base):
             good=behavior=='grant'
             assert writes('visitor-start')==1 and len(chat_bindings)==1
             assert writes('subscribe')==int(private and good), (entry,behavior,records)
-            assert writes('card-announcement-subscribe')==int(public and good), (entry,behavior,records)
+            public_requested=public and entry=='teaser'
+            assert writes('card-announcement-subscribe')==int(public_requested and good), (entry,behavior,records)
             prompts=events('requests')
-            assert len(prompts)==int(public or private) and all(p['active'] for p in prompts),(behavior,prompts)
+            assert len(prompts)==int(public_requested or private) and all(p['active'] for p in prompts),(behavior,prompts)
             if good:assert len(events('subscribe'))==int(public or private)
-            if public and private and good:
+            if public_requested and private and good:
                 assert set(public_bindings.values())==set(chat_bindings.values())
             assert not events('unsubscribe')
             if entry=='teaser' and good:

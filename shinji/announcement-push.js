@@ -2,7 +2,7 @@
   'use strict';
   const N = window.SSYRNotice;
   const settings = document.getElementById('announcement-preferences');
-  const choices = ['announcement-default', 'card-announcement-default'].map(id => document.getElementById(id));
+  const choices = ['announcement-default', 'card-announcement-default'].map(id => document.getElementById(id)).filter(Boolean);
   const enable = document.getElementById('announcement-enable');
   const stop = document.getElementById('announcement-stop');
   const status = document.getElementById('announcement-push-status');

@@ -313,6 +313,8 @@ def check_notices(browser,base):
     page.goto(base+'shinji/notices.html')
     check_recipient_notification(page,base)
     expect(page.locator('#messages')).to_be_visible()
+    expect(page.locator('#messages #settings-panel #enable')).to_be_visible()
+    expect(page.locator('#recipient-name')).to_have_text('個別チャットの新着通知')
     name=page.locator('#visitor-name')
     expect(page.locator('#visitor-name-label')).to_contain_text('SHINJIにわかる名前を入力してください')
     expect(name).to_have_js_property('required',True)
@@ -386,8 +388,10 @@ def check_notices(browser,base):
     expect(page.locator('#message-list .mine')).to_contain_text('相談です')
     guest_device = page.evaluate("localStorage.getItem('ssyr-card-device-v1')")
     expect(page.locator('#enable')).to_be_enabled()
+    before_announcements=requests.count('card-announcement-subscribe')
     page.locator('#enable').click()
     expect(page.locator('#notice-state')).to_have_text('通知 ON')
+    assert requests.count('card-announcement-subscribe')==before_announcements
     # A browser replaces its subscription while the server still has the old one.
     # When already opted in, repair this chat with the new recipient endpoint.
     subscriptions=requests.count('subscribe')
