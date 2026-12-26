@@ -476,7 +476,7 @@
  });
  $('test').addEventListener('click',()=>void run(async()=>{const r=await N.call('test',{device});feedback(r.status==='accepted'?'テスト通知を送信しました。端末に表示されるかご確認ください。':N.pushLabels[r.status]||'通知の送信結果を確認できませんでした。',r.status!=='accepted');await refresh()}));
  $('stop').addEventListener('click',()=>void run(async()=>{await N.stopChatPush(device);await refresh();feedback('この会話の通知をOFFにしました。')}));
- $('transfer-start')?.addEventListener('click',()=>{if(!contact||busy||!confirm('新しい端末へ引き継ぐための一度限りのリンクを発行しますか？'))return;const bound=device,tid=contact.id;void run(async()=>{const result=await N.call('transfer-start',{device:bound});if(device!==bound||contact?.id!==tid)throw Error('この会話をご確認ください。');N.showTransferHandoff(result);feedback('引き継ぎ用QRを発行しました。')})});
+ $('transfer-start')?.addEventListener('click',()=>{if(!contact||busy||!confirm('新しい端末へ引き継ぐための一度限りのリンクを発行しますか？'))return;const bound=device,tid=contact.id;void run(async()=>{const result=await N.call('transfer-start',{device:bound});if(device!==bound||contact?.id!==tid)throw Error('この会話をご確認ください。');await N.showTransferHandoff(result);feedback('引き継ぎ用QRを発行しました。')})});
  $('disconnect').addEventListener('click',()=>{
     if(!contact||busy||noticeRoute||!confirm('このチャットの連携を解除しますか？ 同じ端末なら再連携できます。'))return;
     void run(async()=>{
