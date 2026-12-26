@@ -664,6 +664,11 @@ def check_notices(browser,base):
         palette.select_option(color)
         expect(peer.locator('html')).to_have_attribute('data-chat-theme',color)
         assert peer.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
+    palette.select_option('darkpink')
+    expect(palette.locator('option[value=darkpink]')).to_have_text('黒×ピンク')
+    expect(palette.locator('option[value=pink]')).to_have_text('ローズピンク')
+    assert peer.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--panel-a').trim()")=='#0c0b0e'
+    assert peer.evaluate("getComputedStyle(document.querySelector('#message-list .bubble.mine .message-body')).color")=='rgb(54, 24, 44)'
     palette.select_option('silver')
     assert peer.evaluate("localStorage.getItem('ssyr-shinji-recipient-theme-v1')")=='silver'
     page.locator('#chat-theme-select').select_option('forest')

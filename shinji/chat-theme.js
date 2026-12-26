@@ -3,7 +3,7 @@
  const select=document.getElementById('chat-theme-select');
  if(!select)return;
  const key=document.querySelector('.owner-sheet')?'ssyr-shinji-owner-theme-v1':'ssyr-shinji-recipient-theme-v1';
- const colors={gold:'#10161a',silver:'#15191e',ocean:'#102432',forest:'#14251f',midnight:'#17172d',pink:'#fff0f5',darkpink:'#1b1420',light:'#eef3f7'};
+ const colors={gold:'#10161a',silver:'#15191e',ocean:'#102432',forest:'#14251f',midnight:'#17172d',pink:'#fff0f5',darkpink:'#100e12',light:'#eef3f7'};
  const apply=value=>{
    const chosen=Object.prototype.hasOwnProperty.call(colors,value)?value:'gold';
    document.documentElement.dataset.chatTheme=chosen;

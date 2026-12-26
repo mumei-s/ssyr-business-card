@@ -196,8 +196,8 @@
         const bound=device,boundThread=thread,current=()=>bound===device&&boundThread===contact?.id;
         const loadAttachment=()=>{if(!current())throw Error('チャットをご確認ください。');return N.call('attachment-get',{device:bound,id:m.id})};
         const attach=typeof N.attachmentView==='function'?N.attachmentView(m,loadAttachment,current,bound+':'+boundThread):typeof N.attachmentButton==='function'?N.attachmentButton(m,()=>void run(async()=>{await N.downloadAttachment(await loadAttachment(),m,current);feedback('添付を表示しました。')})):null;
-       if(attach)body.append(document.createElement('br'),attach);
-       article.append(body,el('time',''));
+       if(attach&&m.body==='添付ファイル')body.hidden=true;
+       article.append(body);if(attach)article.append(attach);article.append(el('time',''));
        if(mine&&m.id){article.append(recipientEditButton(m,device,thread));article.append(N.messageDeleteButton(run,()=>N.call('chat-delete',{device,id:m.id}),refresh));}
      }
      const time=article.querySelector('time');
