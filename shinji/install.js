@@ -24,8 +24,8 @@
 
   // Display mode identifies the current window. The site cannot read launcher icon placement.
   function render(message = '') {
-    button.hidden = chatEntry && inApp();
-    button.textContent = inApp() ? 'アイコンを戻す方法' : 'ホーム画面に追加';
+    button.hidden = false;
+    button.textContent = !chatEntry && inApp() ? 'アイコンを戻す方法' : 'ホーム画面に追加';
     status.textContent = chatEntry&&inApp() ? '' : inApp() ? 'アプリで開いています。' : message;
     status.hidden = !status.textContent;
   }
@@ -33,6 +33,7 @@
   function showGuide() {
     guide.hidden = false;
     guide.open = true;
+    if (chatEntry && inApp()) { status.textContent = 'ホーム画面用のアプリで開いています。'; status.hidden = false; }
   }
 
   window.addEventListener('beforeinstallprompt', event => {

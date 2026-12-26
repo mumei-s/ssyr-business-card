@@ -838,6 +838,10 @@ def check_notices(browser,base):
     launch.add_init_script("""const native=window.matchMedia.bind(window);
       window.matchMedia=q=>q==='(display-mode: standalone)'?{matches:true,addEventListener(){},removeEventListener(){}}:native(q);""")
     launch.goto(card_url,wait_until='domcontentloaded')
+    expect(launch.locator('#install-button')).to_be_visible()
+    expect(launch.locator('#install-button')).to_have_text('ホーム画面に追加')
+    launch.locator('#install-button').click()
+    expect(launch.locator('#install-status')).to_contain_text('ホーム画面用のアプリで開いています')
     expect(launch.locator('#chat-theme-select')).to_have_value('gold')
     launch.locator('#chat-theme-select').select_option('ocean')
     launch.reload(wait_until='domcontentloaded')
