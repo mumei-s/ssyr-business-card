@@ -49,15 +49,45 @@
    const form=new FormData();form.append('metadata',JSON.stringify({action:'owner-send',...fields}));form.append('file',file,file.name);
    return jsonRequest(url,{method:'POST',headers:{'Authorization':'Bearer '+access,'x-ssyr-attachment':'1'},body:form},65000);
  }
- function downloadAttachment(data){
+ async function downloadAttachment(data,m={},isCurrent=()=>true){
    const u=new URL(String(data?.url||''));
-   if(u.origin!==base||!u.pathname.startsWith('/storage/v1/object/sign/ssyr-shinji-private-chat/')||!u.searchParams.has('token'))throw Error('添付の取得先が確認できません。');
-   const a=document.createElement('a');a.href=u.href;a.rel='noreferrer';a.referrerPolicy='no-referrer';a.download='';document.body.append(a);a.click();a.remove();
+   if(u.origin!==base||!u.pathname.startsWith('/storage/v1/object/sign/ssyr-shinji-private-chat/')||!u.searchParams.has('token')||!isCurrent())throw Error('添付の取得先を確認できません。');
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+   let bytes,mime;
+   try{
+     const response=await fetch(u.href,{signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+     if(!response.ok||Number(response.headers.get('content-length')||0)>5*1024*1024)throw Error('添付の取得に失敗しました。');
+     mime=m.attachment_mime||String(response.headers.get('content-type')||'').split(';')[0].trim();
+     bytes=new Uint8Array(await response.arrayBuffer());
+   }finally{clearTimeout(timer)}
+   if(!isCurrent()||bytes.length<12||bytes.length>5*1024*1024||(m.attachment_bytes&&bytes.length!==m.attachment_bytes))throw Error('添付ファイルを確認できません。');
+   const ascii=(a,b)=>String.fromCharCode(...bytes.slice(a,b));
+   const head=prefix=>prefix.every((n,i)=>bytes[i]===n);
+   const valid=mime==='image/png'&&head([137,80,78,71,13,10,26,10])||mime==='image/jpeg'&&head([255,216,255])||mime==='image/webp'&&ascii(0,4)==='RIFF'&&ascii(8,12)==='WEBP'||mime==='video/mp4'&&ascii(4,8)==='ftyp'||mime==='application/pdf'&&ascii(0,5)==='%PDF-';
+   if(!valid)throw Error('添付ファイルの形式を確認できません。');
+   const filename=m.attachment_name||u.searchParams.get('download')||'添付ファイル';
+   const local=URL.createObjectURL(new Blob([bytes],{type:mime}));
+   const dialog=document.createElement('dialog');dialog.className='attachment-preview-dialog';
+   dialog.setAttribute('aria-label','添付ファイルの表示');
+   const header=el('div',undefined,'attachment-preview-head');
+   const title=el('strong',filename);const close=el('button','閉じる','button subtle');close.type='button';header.append(title,close);dialog.append(header);
+   if(mime.startsWith('image/')){
+     const img=document.createElement('img');img.alt=filename;img.src=local;img.className='attachment-preview-image';dialog.append(img);
+   }else if(mime==='video/mp4'){
+     const video=document.createElement('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.src=local;video.className='attachment-preview-video';dialog.append(video);
+   }else dialog.append(el('p','PDFファイルを端末に保存できます。'));
+   const save=el('button',mime==='application/pdf'?'PDFを保存':'端末に保存','button');save.type='button';
+   save.addEventListener('click',()=>{if(!isCurrent())return;const a=document.createElement('a');a.href=local;a.download=filename;a.rel='noreferrer';document.body.append(a);a.click();a.remove()});dialog.append(save);
+   let cleaned=false;
+   const cleanup=()=>{if(cleaned)return;cleaned=true;dialog.remove();URL.revokeObjectURL(local);window.removeEventListener('pagehide',cleanup)};
+   dialog.addEventListener('close',cleanup,{once:true});window.addEventListener('pagehide',cleanup,{once:true});
+   close.addEventListener('click',()=>dialog.close());
+   try{document.body.append(dialog);dialog.showModal()}catch(error){cleanup();throw error}
  }
  function attachmentButton(m,onClick){
    if(typeof m.attachment_name!=='string'||!m.attachment_name||!Number.isSafeInteger(m.attachment_bytes)||m.attachment_bytes<=0)return null;
    const b=el('button','📎 '+m.attachment_name+'（'+(m.attachment_bytes/1024/1024).toFixed(2)+' MiB）','button primary');
-   b.type='button';b.title='添付をダウンロード';b.addEventListener('click',onClick);return b;
+   b.type='button';b.title='添付を表示';b.addEventListener('click',onClick);return b;
  }
  const requestId=()=>{if(typeof crypto.randomUUID==='function')return crypto.randomUUID();const b=crypto.getRandomValues(new Uint8Array(16));b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;const s=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');return s.slice(0,8)+'-'+s.slice(8,12)+'-'+s.slice(12,16)+'-'+s.slice(16,20)+'-'+s.slice(20)};
  const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');

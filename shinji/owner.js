@@ -22,7 +22,7 @@
    // Preserve the existing input/form, including any message text.
    panel.append(input,trigger,clear);form.insertBefore(message,panel);form.insertBefore(panel,send);form.append(summary);
    const css=document.querySelector('link[rel="stylesheet"][href*="notices.css"]');
-   if(css&&!css.href.includes('edit-20261226'))css.href=new URL('notices.css?v=edit-20261226',ROOT).href;
+   if(css&&!css.href.includes('attachment-preview-20261226'))css.href=new URL('notices.css?v=attachment-preview-20261226',ROOT).href;
  }
  // Password display must work regardless of the optional attachment UI.
  function syncLoginPassword(){const box=$('show-login-password'),field=$('login-password');if(box&&field)field.type=box.checked?'text':'password'}
@@ -33,9 +33,9 @@
  let attachmentHelpersPromise=null;
  function attachmentHelpers(){
    const current=window.SSYRNotice;
-   if(typeof current?.uploadAttachment==='function'&&typeof current?.downloadAttachment==='function')return Promise.resolve(current);
+   if(typeof current?.uploadAttachment==='function'&&typeof current?.downloadAttachment==='function'&&current.downloadAttachment.constructor.name==='AsyncFunction')return Promise.resolve(current);
    if(!attachmentHelpersPromise)attachmentHelpersPromise=new Promise((resolve,reject)=>{
-     const script=document.createElement('script');script.src=new URL('notice-common.js?v=attachment-20261226',ROOT).href;
+     const script=document.createElement('script');script.src=new URL('notice-common.js?v=attachment-preview-20261226',ROOT).href;
      script.onload=()=>typeof window.SSYRNotice?.uploadAttachment==='function'?resolve(window.SSYRNotice):reject(Error('添付の更新に失敗しました。画面を再読み込みしてください。'));
      script.onerror=()=>reject(Error('添付の更新に失敗しました。画面を再読み込みしてください。'));
      document.head.append(script);
@@ -632,7 +632,7 @@
          link.href=gift[1];link.rel='noreferrer';link.referrerPolicy='no-referrer';
          body.append(document.createElement('br'),link);
        }
-       const attach=mine?ownerAttachmentButton(m,()=>void run(async()=>{if(selectedId!==id)throw Error('送信先をご確認ください。');const helper=await attachmentHelpers();helper.downloadAttachment(await ownerCall('owner-attachment-get',{contactId:id,id:m.id}));feedback('添付を取得しました。')})):null;
+       const attach=mine?ownerAttachmentButton(m,()=>void run(async()=>{if(selectedId!==id)throw Error('送信先をご確認ください。');const helper=await attachmentHelpers();const session=access;await helper.downloadAttachment(await ownerCall('owner-attachment-get',{contactId:id,id:m.id}),m,()=>selectedId===id&&access===session);feedback('添付を表示しました。')})):null;
        if(attach)body.append(document.createElement('br'),attach);
        card.append(body,el('time',N.date(m.created_at)+(m.edited_at?' · 編集済み':'')+(mine?(m.read_at?' · 既読':waiting?' · 受取待ち':' · 未読'):'')));
        if(mine)card.append(el('small',waiting?'保存済み · 相手の受け取り待ち':m.push_status==='disabled'?'保存済み · 相手の通知 OFF':N.pushLabels[m.push_status]||'通知結果確認中'));

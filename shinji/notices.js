@@ -160,7 +160,7 @@
          link.href=gift[1];link.rel='noreferrer';link.referrerPolicy='no-referrer';
          body.append(document.createElement('br'),link);
        }else if(!mine)L.appendSample(body,m.body);
-       const attach=!mine&&typeof N.attachmentButton==='function'?N.attachmentButton(m,()=>{const bound=device,boundThread=thread;void run(async()=>{if(bound!==device||boundThread!==contact?.id)throw Error('チャットをご確認ください。');const result=await N.call('attachment-get',{device:bound,id:m.id});if(bound!==device||boundThread!==contact?.id)throw Error('チャットをご確認ください。');N.downloadAttachment(result);feedback('添付を取得しました。')})}):null;
+       const attach=!mine&&typeof N.attachmentButton==='function'?N.attachmentButton(m,()=>{const bound=device,boundThread=thread;const current=()=>bound===device&&boundThread===contact?.id;void run(async()=>{if(!current())throw Error('チャットをご確認ください。');const result=await N.call('attachment-get',{device:bound,id:m.id});await N.downloadAttachment(result,m,current);feedback('添付を表示しました。')})}):null;
        if(attach)body.append(document.createElement('br'),attach);
        article.append(body,el('time',''));
        if(mine&&m.id)article.append(N.messageDeleteButton(run,()=>N.call('chat-delete',{device,id:m.id}),refresh));

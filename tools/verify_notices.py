@@ -2,6 +2,8 @@
 import base64
 import hashlib
 import json
+import struct
+import zlib
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
@@ -10,6 +12,11 @@ from playwright.sync_api import expect
 API = 'https://slamzhgsawfnmwlejgqp.supabase.co/functions/v1/ssyr-card'
 AUTH = 'https://slamzhgsawfnmwlejgqp.supabase.co/auth/v1/'
 HEADERS = {'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET, POST, OPTIONS'}
+ATTACHMENT_ID='efefefef-efef-4fef-8fef-efefefefefef'
+ATTACHMENT_URL='https://slamzhgsawfnmwlejgqp.supabase.co/storage/v1/object/sign/ssyr-shinji-private-chat/test/preview?token=synthetic'
+def png_chunk(kind,data):
+    return struct.pack('>I',len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data))
+ATTACHMENT_PNG=b'\x89PNG\r\n\x1a\n'+png_chunk(b'IHDR',struct.pack('>2I5B',1,1,8,6,0,0,0))+png_chunk(b'IDAT',zlib.compress(b'\x00\xff\x00\x00\xff'))+png_chunk(b'IEND',b'')
 INVITE='a'*64
 SESSION='ssyr1_'+'b'*64
 CID='b1b1b1b1-b1b1-41b1-81b1-b1b1b1b1b1b1'
@@ -189,6 +196,9 @@ def check_notices(browser,base):
                 state['delay_status']=False;delayed.append(r);return
             if not state['linked'] or b['device'] not in device_contacts:done({'error':'未登録'},401);return
             done({'contact':summary(),'messages':threads[device_contacts[b['device']]]})
+        elif a=='attachment-get':
+            assert device_contacts[b['device']]==VID and b['id']==ATTACHMENT_ID
+            done({'url':ATTACHMENT_URL})
         elif a=='chat-send':
             assert state['linked'] and device_contacts[b['device']]==VID and b['requestId']
             mid = MID if b['body']=='相談です' else SECOND_MID
@@ -267,6 +277,9 @@ def check_notices(browser,base):
                 start=owner_starts[b['requestId']]
                 assert start['invite']==b['invite']
                 done(start)
+            elif a=='owner-attachment-get':
+                assert b['contactId']==VID and b['id']==ATTACHMENT_ID
+                done({'url':ATTACHMENT_URL})
             elif a=='owner-history':
                 if b['contactId']==CID and state.pop('delay_history', False):
                     delayed.append(r)
@@ -538,6 +551,42 @@ def check_notices(browser,base):
     peer.locator('#refresh').click()
     expect(peer_reply).to_have_count(0)
     expect(peer.locator('#message-list')).to_contain_text('相談です')
+    # Attachment bytes are fetched only when deliberately opened, and the signed URL
+    # never becomes a chat message, DOM link or navigated page.
+    attach_item={'id':ATTACHMENT_ID,'title':'チャット','body':'添付ファイル','direction':'outbound','created_at':DATE,'read_at':DATE,'push_status':'accepted','attachment_name':'preview.png','attachment_mime':'image/png','attachment_bytes':len(ATTACHMENT_PNG)}
+    threads[VID].insert(0,attach_item)
+    for view in (peer,page):
+        view.route(ATTACHMENT_URL,lambda r:r.fulfill(status=200,content_type='image/png',body=ATTACHMENT_PNG,headers=HEADERS))
+    before_attach=requests.count('attachment-get')+requests.count('owner-attachment-get')
+    peer.locator('#refresh').click()
+    attach_button=peer.locator('#message-list').get_by_role('button',name='📎 preview.png',exact=False)
+    expect(attach_button).to_be_visible()
+    assert requests.count('attachment-get')+requests.count('owner-attachment-get')==before_attach
+    peer_url=peer.url
+    attach_button.click()
+    preview=peer.locator('.attachment-preview-dialog')
+    expect(preview).to_be_visible()
+    expect(preview.locator('img')).to_have_attribute('src',__import__('re').compile('^blob:'))
+    expect(preview.locator('img')).to_have_js_property('naturalWidth',1)
+    assert peer.url==peer_url and ATTACHMENT_URL not in peer.content()
+    preview.get_by_role('button',name='閉じる').click()
+    expect(preview).to_have_count(0)
+    page.locator('.contact-row').filter(has_text='ゲストさん').click()
+    owner_attach=page.locator('#history').get_by_role('button',name='📎 preview.png',exact=False)
+    expect(owner_attach).to_be_visible()
+    owner_url=page.url
+    owner_attach.click()
+    owner_preview=page.locator('.attachment-preview-dialog')
+    expect(owner_preview).to_be_visible()
+    expect(owner_preview.locator('img')).to_have_attribute('src',__import__('re').compile('^blob:'))
+    expect(owner_preview.locator('img')).to_have_js_property('naturalWidth',1)
+    assert page.url==owner_url and ATTACHMENT_URL not in page.content()
+    owner_preview.get_by_role('button',name='閉じる').click()
+    expect(owner_preview).to_have_count(0)
+    assert requests.count('attachment-get')==1 and requests.count('owner-attachment-get')==1
+    threads[VID].remove(attach_item)
+    peer.locator('#refresh').click()
+    page.locator('.contact-row').filter(has_text='ゲストさん').click()
     peer_ctx.close()
 
     # Never display the previous conversation or its draft under another name,
