@@ -9,22 +9,24 @@
   const inApp = () => standalone.matches || navigator.standalone === true;
   const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const chatEntry = button.dataset.chatInstall === '1';
+  const android = /Android/i.test(navigator.userAgent);
   const appName = owner ? "S's-YR 管理" : "S's-YR";
   let promptEvent = null;
 
   if (ios) {
     hint.textContent = 'Safariでこのページを開き、共有メニューの「ホーム画面に追加」→「追加」を選んでください。アプリライブラリにアイコンが残っていれば、長押ししてホーム画面へ移動できます。';
-  } else if (/Android/i.test(navigator.userAgent)) {
-    hint.textContent = 'EdgeまたはChromeでこのページを開き、メニューから「ホーム画面に追加」または「アプリをインストール」を選んでください。アプリ一覧に「' + appName + '」が残っていれば、そのアイコンを長押ししてホーム画面へ移動できます。';
+  } else if (android) {
+    hint.textContent = chatEntry ? 'Edgeのメニュー →「アプリをインストール」（または「ホーム画面に追加」）を選んでください。' : 'EdgeまたはChromeでこのページを開き、メニューから「ホーム画面に追加」または「アプリをインストール」を選んでください。アプリ一覧に「' + appName + '」が残っていれば、そのアイコンを長押ししてホーム画面へ移動できます。';
   } else {
     hint.textContent = 'ブラウザーのアドレスバーにあるインストールボタンか、メニューの「アプリ」から追加してください。';
   }
 
   // Display mode identifies the current window. The site cannot read launcher icon placement.
   function render(message = '') {
-    button.hidden = false;
-    button.textContent = inApp() ? 'アイコンを戻す方法' : 'ホーム画面に追加';
-    status.textContent = inApp() ? 'アプリで開いています。' : message;
+    button.hidden = chatEntry && inApp();
+    button.textContent = inApp() ? 'アイコンを戻す方法' : chatEntry&&(android||promptEvent) ? 'アプリをインストール' : 'ホーム画面に追加';
+    status.textContent = chatEntry&&inApp() ? '' : inApp() ? 'アプリで開いています。' : message;
     status.hidden = !status.textContent;
   }
 
