@@ -455,7 +455,7 @@ def check_notices(browser,base):
     page.locator('#refresh').click()
     expect(page.locator('#feedback')).to_contain_text('更新しました')
     assert requests.count('subscribe')==subscriptions+1
-    assert not page.evaluate('document.documentElement.scrollWidth > innerWidth+1')
+    assert not page.evaluate('document.documentElement.scrollWidth > innerWidth+1'), page.evaluate("[...document.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>[e.tagName,e.id,Math.round(e.getBoundingClientRect().right)]).slice(0,20)")
     # Opening a bad invite must leave an already linked browser's chat intact.
     page.goto(base+'shinji/notices.html#invite='+'e'*64)
     expect(page.locator('#claim-button')).to_be_visible()
