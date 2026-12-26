@@ -9,7 +9,7 @@
  function isGiftInvite(){return !!inviteCode&&new URLSearchParams(location.search).get('v')==='share-2';}
  let noticeRoute=null,displayedNotice='',noticeAcknowledged=false,deferredNavigation=false;
  const drafts=new Map(), messageBodyKeys=new WeakMap();
- let chatAttachment=null,resumeChoices=[];
+ let chatAttachment=null,resumeChoices=[],transferCode='';
  const resumeKey='ssyr-shinji-recovery-v1';
  function recoveryList(){try{const a=JSON.parse(localStorage.getItem(resumeKey)||'[]');return Array.isArray(a)?a.filter(x=>N.validToken(x.device)&&N.validThreadId(x.id)&&Number.isFinite(x.time)):[]}catch{return []}}
  function saveRecovery(id,secret){if(!N.validThreadId(id)||!N.validToken(secret))throw Error('元の端末を確認してください。');const list=recoveryList().filter(x=>x.id!==id);localStorage.setItem(resumeKey,JSON.stringify([...list,{id,device:secret,time:Date.now()}].slice(-100)))}
@@ -19,7 +19,7 @@
    if(choices.map(x=>x.id).join()!==resumeChoices.map(x=>x.id).join()){
      resumeChoices=choices;$('resume-select').replaceChildren(...choices.map(x=>{const option=el('option','以前の会話 '+N.date(new Date(x.time).toISOString()));option.value=x.id;return option}));
    }
-   panel.hidden=!choices.length||!!inviteCode||!initial;$('resume-picker').hidden=choices.length<2;$('resume-chat').disabled=busy||!choices.length;
+   panel.hidden=!choices.length||!!inviteCode||!!transferCode||!initial;$('resume-picker').hidden=choices.length<2;$('resume-chat').disabled=busy||!choices.length;
    const anchor=contact?$('messages'):$('claim-panel');
    if(contact){if(anchor.nextElementSibling!==panel)anchor.after(panel)}else if(anchor.previousElementSibling!==panel)anchor.before(panel);
  }
@@ -51,25 +51,25 @@
      ? N.requestPushPermission():null;
  }
  function render(refreshGame=false){
-   document.body.classList.toggle('linked-chat',!!contact&&!inviteCode);
-   $('claim-panel').hidden=(!inviteCode&&!!contact)||!initial;
-   $('settings-panel').hidden=!initial||!!inviteCode;$('messages').hidden=!initial||!!inviteCode;
-   const gift=isGiftInvite();
+   document.body.classList.toggle('linked-chat',!!contact&&!inviteCode&&!transferCode);
+   $('claim-panel').hidden=(!inviteCode&&!transferCode&&!!contact)||!initial;
+   $('settings-panel').hidden=!initial||!!inviteCode||!!transferCode;$('messages').hidden=!initial||!!inviteCode||!!transferCode;
+   const gift=!transferCode&&isGiftInvite();
    $('gift-mark').hidden=!gift;
    $('claim-panel').classList.toggle('gift-entry',gift);
-   $('claim-title').textContent=gift?'プレゼントが届いています':inviteCode?'個別チャットへの招待':'SHINJIとの個別チャット';
-   $('claim-info').textContent=gift?'SHINJIからのお届けものです。受け取った後は、感想やお礼を返信することもできます。':inviteCode?'「チャットを開く」を押すと、相手からのメッセージを読めます。':'連絡を受け取りたい方は、下のボタンを押してください。メッセージの送信やメールアドレスの入力は不要です。';
-   $('entry-heading').textContent=gift?'SHINJIからのお届けもの':giftReceipt?'プレゼントを受け取りました':"S's-YR チャット";
+   $('claim-title').textContent=transferCode?'端末を引き継ぐ':gift?'プレゼントが届いています':inviteCode?'個別チャットへの招待':'SHINJIとの個別チャット';
+   $('claim-info').textContent=transferCode?'この端末に以前の会話を移します。完了後は旧端末から開けなくなります。':gift?'SHINJIからのお届けものです。受け取った後は、感想やお礼を返信することもできます。':inviteCode?'「チャットを開く」を押すと、相手からのメッセージを読めます。':'連絡を受け取りたい方は、下のボタンを押してください。メッセージの送信やメールアドレスの入力は不要です。';
+   $('entry-heading').textContent=transferCode?'機種変更':gift?'SHINJIからのお届けもの':giftReceipt?'プレゼントを受け取りました':"S's-YR チャット";
    $('entry-eyebrow').textContent=gift||giftReceipt?'A GIFT FROM SHINJI':'PRIVATE CORRESPONDENCE';
    $('entry-description').textContent=gift?'メールアドレスやアカウント登録は不要です。':giftReceipt?'感想やお礼は下から返信できます。':'メールアドレス不要のチャット';
    $('claim-notification-caption').textContent='個別チャットの新着通知を受け取る';
    document.title=gift||giftReceipt?"プレゼント | S's-YR":"チャット | S's-YR";
-   const privateInvite=!!(inviteCode||$('invite').value.trim());
+   const privateInvite=!!(transferCode||inviteCode||$('invite').value.trim());
    const gameRecipient=initial&&!busy&&!privateInvite&&!document.hidden&&N.validThreadId(contact?.id)&&N.validToken(device)?device:'';
    void window.SSYRChatGame?.setRecipient(gameRecipient,refreshGame===true);
-   showInitialPushChoice(privateInvite);
+   showInitialPushChoice(privateInvite);if(transferCode)$('claim-private-choice').hidden=true;
    $('visitor-name-label').hidden=privateInvite;$('visitor-name').required=!privateInvite;
-   $('invite-options').hidden=!!inviteCode;$('dismiss-invite').hidden=!inviteCode;
+   $('invite-options').hidden=!!inviteCode||!!transferCode;$('dismiss-invite').hidden=!inviteCode&&!transferCode;
    const saved=N.getThreads().map(t=>t.device);
    if(saved.join()!==threadChoices.join()){
      threadChoices=saved;
@@ -96,13 +96,13 @@
    $('stop').hidden=!contact?.enabled;
    $('test').disabled=busy||!registered;
    $('stop').disabled=busy||!contact?.enabled;
-   $('disconnect').hidden=!contact||!!noticeRoute;
+   $('disconnect').hidden=!contact||!!noticeRoute;if($('transfer-start')){$('transfer-start').hidden=!contact||!!noticeRoute||!!transferCode;$('transfer-start').disabled=busy||!contact}
     $('disconnect').disabled=busy||!contact;
    $('refresh').disabled=busy;$('news').disabled=busy;
    $('chat-send').disabled=busy;$('claim-button').disabled=busy;
    if($('chat-attachment-panel')){$('chat-attachment-panel').hidden=!contact;$('chat-attachment-file').disabled=busy||!contact;$('chat-attachment-clear').disabled=busy;$('chat-attachment-trigger').setAttribute('aria-disabled',String(busy||!contact));}if($('ios-install-warning'))$('ios-install-warning').hidden=!ios;renderRecovery();
    for(const button of $('message-list').querySelectorAll('.message-delete,.sent-edit-button'))button.disabled=busy;
-   $('claim-button').textContent=gift?'プレゼントを受け取る':inviteCode||$('invite').value.trim()?'チャットを開く':'SHINJIからの連絡を受け取る';
+   $('claim-button').textContent=transferCode?'この端末に引き継ぐ':gift?'プレゼントを受け取る':inviteCode||$('invite').value.trim()?'チャットを開く':'SHINJIからの連絡を受け取る';
    renderComposer();
  }
  function renderComposer(){
@@ -141,7 +141,7 @@
    readFrame=requestAnimationFrame(()=>{readFrame=0;void acknowledgeVisibleReads()});
  }
  async function acknowledgeVisibleReads(){
-   if(document.visibilityState!=='visible'||inviteCode||noticeRoute||!contact||!N.validToken(device)||$('messages').hidden)return;
+   if(document.visibilityState!=='visible'||inviteCode||transferCode||noticeRoute||!contact||!N.validToken(device)||$('messages').hidden)return;
    const secret=device,root=$('message-list'),now=Date.now(),jobs=[];
    for(const node of root.querySelectorAll('[data-auto-read]')){
      const id=node.dataset.autoRead,stamp=secret+':'+id;
@@ -400,16 +400,26 @@
    try{await task()}catch(e){feedback(e.message||'もう一度お試しください。',true)}
    finally{clearTimeout(slow);busy=false;render();if(deferredNavigation){deferredNavigation=false;processLocation()}}
  }
+ function clearTransfer(){transferCode='';if(history.state?.chatTransfer||location.hash.startsWith('#transfer='))history.replaceState(null,'',location.pathname+location.search)}
  function pendingInvite(){
-   const h=new URLSearchParams(location.hash.slice(1)).get('invite');
+   const params=new URLSearchParams(location.hash.slice(1));const transfer=params.get('transfer');
+   if(N.validToken(transfer)){transferCode=transfer;inviteCode='';giftReceipt=false;history.replaceState({chatTransfer:transfer},'',location.pathname+location.search);return}
+   if(N.validToken(history.state?.chatTransfer)){transferCode=history.state.chatTransfer;return}
+   const h=params.get('invite');
    if(N.validToken(h)){
      giftReceipt=false;inviteCode=h;history.replaceState({chatInvite:h},'',location.pathname+location.search);
    }else if(N.validToken(history.state?.chatInvite))inviteCode=history.state.chatInvite;
  }
  pendingInvite();
  $('invite').addEventListener('input',render);
- $('dismiss-invite').addEventListener('click',()=>void run(async()=>{clearInvite();render();await refresh();feedback()}));
+ $('dismiss-invite').addEventListener('click',()=>void run(async()=>{clearTransfer();clearInvite();render();await refresh();feedback()}));
  $('claim-form').addEventListener('submit',e=>{e.preventDefault();void run(async()=>{
+   if(transferCode){
+     const code=transferCode,next=await N.deviceForInvite(code);
+     const result=await N.call('transfer-claim',{transfer:code,device:next});
+     if(!N.validThreadId(result.contact?.id))throw Error('引き継ぎ先を確認できません。');
+     clearTransfer();activateThread(next,result.contact);await refresh();feedback('この端末に引き継ぎました。通知は必要に応じてONにしてください。');return;
+   }
    if(!inviteCode&&!$('invite').value.trim()){
      const note=await ensureContact(true);
      await refresh();feedback('受け取り設定が完了しました。'+note);return;
@@ -466,6 +476,7 @@
  });
  $('test').addEventListener('click',()=>void run(async()=>{const r=await N.call('test',{device});feedback(r.status==='accepted'?'テスト通知を送信しました。端末に表示されるかご確認ください。':N.pushLabels[r.status]||'通知の送信結果を確認できませんでした。',r.status!=='accepted');await refresh()}));
  $('stop').addEventListener('click',()=>void run(async()=>{await N.stopChatPush(device);await refresh();feedback('この会話の通知をOFFにしました。')}));
+ $('transfer-start')?.addEventListener('click',()=>{if(!contact||busy||!confirm('新しい端末へ引き継ぐための一度限りのリンクを発行しますか？'))return;const bound=device,tid=contact.id;void run(async()=>{const result=await N.call('transfer-start',{device:bound});if(device!==bound||contact?.id!==tid)throw Error('この会話をご確認ください。');N.showTransferHandoff(result);feedback('引き継ぎ用QRを発行しました。')})});
  $('disconnect').addEventListener('click',()=>{
     if(!contact||busy||noticeRoute||!confirm('このチャットの連携を解除しますか？ 同じ端末なら再連携できます。'))return;
     void run(async()=>{

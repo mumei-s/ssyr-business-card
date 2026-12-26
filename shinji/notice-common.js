@@ -1,6 +1,7 @@
 (() => {
  'use strict';
  const base='https://slamzhgsawfnmwlejgqp.supabase.co';
+ const cardRoot=new URL('./',document.currentScript.src);
  const url=base+'/functions/v1/ssyr-card';
  const business=document.currentScript?.dataset.edition==='business';
  const deviceKey=business?'ssyr-business-device-v1':'ssyr-card-device-v1';
@@ -88,6 +89,18 @@
    if(business||!validToken(device)||!file||!file.size||file.size>5*1024*1024)throw Error('添付は5 MiBまでです。');
    const form=new FormData();form.append('metadata',JSON.stringify({action:'chat-send',...fields,device}));form.append('file',file,file.name);
    return jsonRequest(url,{method:'POST',headers:{'Authorization':'Bearer '+device,'x-ssyr-attachment':'2'},body:form},65000);
+ }
+ function showTransferHandoff(result,admin=false){
+   if(!validToken(result?.transfer)||!Number.isFinite(Date.parse(result.expiresAt)))throw Error('引き継ぎリンクを確認できません。');
+   const u=new URL('notices.html',cardRoot);u.hash='transfer='+result.transfer;
+   const dialog=document.createElement('dialog');dialog.className='sent-edit-dialog transfer-dialog';
+   dialog.append(el('h3','機種変更用の引き継ぎ'),el('p',admin?'本人確認済みの相手だけに渡してください。旧端末は解除済みです。':'新しい自分の端末だけで読み取ってください。引き継ぎ完了まで旧端末は使えます。'),el('p','一度限り・10分間有効'));
+   const canvas=document.createElement('canvas');canvas.className='transfer-qr';canvas.setAttribute('aria-label','機種変更用の一度限りのQRコード');dialog.append(canvas);
+   try{window.SSYRInviteQR.draw(canvas,u.href)}catch{canvas.hidden=true}
+   const input=document.createElement('input');input.readOnly=true;input.value=u.href;input.setAttribute('aria-label','引き継ぎリンク');dialog.append(input);
+   const actions=el('div',undefined,'sent-edit-actions'),copy=el('button','リンクをコピー','button primary'),close=el('button','閉じる','button subtle');copy.type=close.type='button';actions.append(copy,close);dialog.append(actions);
+   copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(u.href);copy.textContent='コピーしました'}catch{input.focus();input.select()}});
+   close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>{input.value='';dialog.remove()},{once:true});document.body.append(dialog);dialog.showModal();
  }
  function attachmentButton(m,onClick){
    if(typeof m.attachment_name!=='string'||!m.attachment_name||!Number.isSafeInteger(m.attachment_bytes)||m.attachment_bytes<=0)return null;
@@ -346,5 +359,5 @@
  }
  const pushLabels={pending:'処理結果未確定',accepted:'通知サービス受付済み',failed:'通知送信失敗',expired:'端末登録期限切れ',disabled:'連絡を保存・通知OFF',unknown:'送信結果未確定'};
  function setBusy(root,busy){for(const b of root.querySelectorAll('button[type=submit]'))b.disabled=busy}
- window.SSYRNotice={base,url,$,call,uploadAttachment,uploadChatAttachment,downloadAttachment,attachmentButton,config,wait,requestId,random,validToken,getDevice,setDevice,clearDevice,getThreads,rememberThread,forgetThread,findLinkedReceiver,readVisitorName,startReceiving,deviceForInvite,validThreadId,inviteFrom,date,el,messageDeleteButton,feedback,decode,publicAuthKey,auth,loginVerification,pushLabels,setBusy,pushSupported,requestPushPermission,preparePush,compatiblePush,pushBinding,pushSubscription,saveChatPush,stopChatPush,privateChoice,finishChatPush};
+ window.SSYRNotice={base,url,$,call,uploadAttachment,uploadChatAttachment,downloadAttachment,showTransferHandoff,attachmentButton,config,wait,requestId,random,validToken,getDevice,setDevice,clearDevice,getThreads,rememberThread,forgetThread,findLinkedReceiver,readVisitorName,startReceiving,deviceForInvite,validThreadId,inviteFrom,date,el,messageDeleteButton,feedback,decode,publicAuthKey,auth,loginVerification,pushLabels,setBusy,pushSupported,requestPushPermission,preparePush,compatiblePush,pushBinding,pushSubscription,saveChatPush,stopChatPush,privateChoice,finishChatPush};
 })();

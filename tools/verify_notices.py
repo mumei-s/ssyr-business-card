@@ -107,6 +107,7 @@ def check_notices(browser,base):
         CID: [{'id': NEW, 'title': 'チャット', 'body': '既知の相手との履歴', 'direction': 'outbound', 'created_at': DATE, 'read_at': DATE}],
     }
     recovery_devices={}
+    transfer_records={}
     state={'delay_status':False,'delay_list':False,'linked':False,'news':False,'owner_setup':False,'owner_session':False,'owner_enabled':False,'unread':1,'saved':[dict(MANUAL)]}
     ctx.add_init_script("""(() => {
       const scopes=new Map();
@@ -250,6 +251,15 @@ def check_notices(browser,base):
         elif a=='resume-chat':
             assert recovery_devices.pop(b['device'])==b['contactId']
             state['linked']=True;done({'contact':summary()})
+        elif a=='transfer-start':
+            secret='f'*64
+            transfer_records[secret]=(b['device'],device_contacts[b['device']])
+            done({'transfer':secret,'expiresAt':(datetime.now(timezone.utc)+timedelta(minutes=10)).isoformat()})
+        elif a=='transfer-claim':
+            old_device,thread=transfer_records.pop(b['transfer'])
+            assert b['device']!=old_device and b['device'] not in device_contacts
+            device_contacts.pop(old_device);push_bindings.pop(old_device,None);device_contacts[b['device']]=thread
+            done({'contact':summary()})
         elif a=='card-owner-setup':
             if state['owner_setup'] or b.get('code')!='A'*20:done({'error':'初回設定コードの期限・使用状況を確認してください。'},401);return
             assert b['password']=='SyntheticCardPassword123'
@@ -615,6 +625,10 @@ def check_notices(browser,base):
     expect(owner_preview).to_have_count(0)
     assert requests.count('attachment-get')==1 and requests.count('owner-attachment-get')==1
     expect(peer.locator('#install-button')).to_be_visible()
+    peer.evaluate("Object.defineProperty(navigator,'share',{configurable:true,value:async p=>{window.qaShared=p}})")
+    peer.locator('#share-card').click()
+    assert peer.evaluate('window.qaShared.url')==base+'shinji/'
+    assert peer.evaluate('window.qaShared.title')==\"S's-YR ｜ SHINJIの仕事名刺\"
     peer.locator('#chat-attachment-file').set_input_files({'name':'recipient.png','mimeType':'image/png','buffer':ATTACHMENT_PNG})
     expect(peer.locator('#chat-attachment-summary')).to_contain_text('recipient.png')
     peer.locator('#chat-send').click()
@@ -902,6 +916,29 @@ def check_notices(browser,base):
     assert receiver.evaluate("localStorage.getItem('ssyr-card-device-v1')")==old_device
     expect(receiver.locator('#resume-panel')).to_be_hidden()
     assert requests.count('resume-chat')==1
+    # A real device transfer never uses the public share control or generic QR.
+    receiver.once('dialog',lambda d:d.accept())
+    receiver.locator('#transfer-start').click()
+    handoff=receiver.locator('.transfer-dialog')
+    expect(handoff).to_be_visible()
+    transfer_url=handoff.locator('input').input_value()
+    assert '#transfer=' in transfer_url and '#invite=' not in transfer_url
+    handoff.get_by_role('button',name='閉じる').click()
+    new_device_ctx=browser.new_context(service_workers='block')
+    new_device_page=new_device_ctx.new_page()
+    new_device_page.route(API,route)
+    new_device_page.goto(transfer_url)
+    expect(new_device_page.locator('#claim-title')).to_have_text('端末を引き継ぐ')
+    assert '#transfer=' not in new_device_page.url
+    expect(new_device_page.locator('#message-list')).to_be_hidden()
+    expect(new_device_page.locator('#claim-private-choice')).to_be_hidden()
+    new_device_page.locator('#claim-button').click()
+    expect(new_device_page.locator('#message-list .theirs').filter(has_text=next_body)).to_be_visible()
+    assert new_device_page.evaluate("localStorage.getItem('ssyr-card-device-v1')")!=old_device
+    receiver.locator('#refresh').click()
+    expect(receiver.locator('#message-list')).to_be_hidden()
+    assert requests.count('transfer-start')==1 and requests.count('transfer-claim')==1
+    new_device_ctx.close()
     new_recipient.close()
 
     # A personal invite also signals acceptance before the visitor writes.

@@ -22,7 +22,7 @@
    // Preserve the existing input/form, including any message text.
    panel.append(input,trigger,clear);form.insertBefore(message,panel);form.insertBefore(panel,send);form.append(summary);
    const css=document.querySelector('link[rel="stylesheet"][href*="notices.css"]');
-   if(css&&!css.href.includes('recipient-chat-20261226'))css.href=new URL('notices.css?v=recipient-chat-20261226',ROOT).href;
+   if(css&&!css.href.includes('device-transfer-20261226'))css.href=new URL('notices.css?v=device-transfer-20261226',ROOT).href;
  }
  // Password display must work regardless of the optional attachment UI.
  function syncLoginPassword(){const box=$('show-login-password'),field=$('login-password');if(box&&field)field.type=box.checked?'text':'password'}
@@ -33,9 +33,9 @@
  let attachmentHelpersPromise=null;
  function attachmentHelpers(){
    const current=window.SSYRNotice;
-   if(typeof current?.uploadAttachment==='function'&&typeof current?.downloadAttachment==='function'&&current.downloadAttachment.constructor.name==='AsyncFunction')return Promise.resolve(current);
+   if(typeof current?.uploadAttachment==='function'&&typeof current?.downloadAttachment==='function'&&current.downloadAttachment.constructor.name==='AsyncFunction'&&typeof current?.showTransferHandoff==='function')return Promise.resolve(current);
    if(!attachmentHelpersPromise)attachmentHelpersPromise=new Promise((resolve,reject)=>{
-     const script=document.createElement('script');script.src=new URL('notice-common.js?v=recipient-chat-20261226',ROOT).href;
+     const script=document.createElement('script');script.src=new URL('notice-common.js?v=device-transfer-20261226',ROOT).href;
      script.onload=()=>typeof window.SSYRNotice?.uploadAttachment==='function'?resolve(window.SSYRNotice):reject(Error('添付の更新に失敗しました。画面を再読み込みしてください。'));
      script.onerror=()=>reject(Error('添付の更新に失敗しました。画面を再読み込みしてください。'));
      document.head.append(script);
@@ -150,7 +150,7 @@
    const attachmentPanel=$('attachment-panel'),attachmentInput=$('attachment-file'),attachmentClear=$('attachment-clear'),attachmentTrigger=$('attachment-trigger');
    if(attachmentPanel&&attachmentInput&&attachmentClear&&attachmentTrigger){attachmentPanel.hidden=!c||business(c)||!c.linked_at||!!c.revoked_at;attachmentInput.disabled=busy||!c||business(c)||!c.linked_at||!!c.revoked_at;attachmentClear.disabled=busy;attachmentTrigger.setAttribute('aria-disabled',String(attachmentInput.disabled));}
    $('muumei-send').disabled=busy||!ready||!contacts.some(wantsMuumei);
-   $('reissue').hidden=business(c)||!!c?.legacy_qr;
+   $('reissue').hidden=business(c)||!!c?.legacy_qr;if($('owner-transfer-start')){$('owner-transfer-start').hidden=!c||business(c)||(!c.linked_at&&!c.revoked_at);$('owner-transfer-start').disabled=busy||!c||business(c);}
    $('reissue').disabled=busy||!c||business(c)||!!c.legacy_qr||!!c.linked_at&&!c.revoked_at;
    $('revoke').disabled=busy||!c||!!c.revoked_at;
    $('history-prev').disabled=busy||historyPage===0;
@@ -808,6 +808,7 @@
  });
  $('reissue').addEventListener('click',()=>void run(issueInvite));
  $('hide-selected').addEventListener('click',()=>removeChat(selected()));
+ $('owner-transfer-start')?.addEventListener('click',()=>{const c=selected();if(!c||business(c)||busy||!confirm('相手本人の機種変更であることを確認しましたか？ 旧端末は解除されます。引き継ぎリンクは本人にだけ渡してください。'))return;const id=c.id;void run(async()=>{const result=await ownerCall('owner-transfer-start',{contactId:id});closeInvite();await reload();const helper=await attachmentHelpers();helper.showTransferHandoff(result,true);feedback('本人専用の機種変更用QRを発行しました。')})});
  $('revoke').addEventListener('click',()=>{if(!selectedId||!confirm('この相手の端末登録を解除しますか？'))return;void run(async()=>{await ownerCall('owner-revoke',{contactId:selectedId});closeInvite();await reload();feedback('登録を解除しました。')})});
  function activeShareUrl(){
    const c=selected();
