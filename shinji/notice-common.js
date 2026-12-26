@@ -44,6 +44,21 @@
    const slow=['owner-send','chat-send','owner-push-test','test','card-owner-login','card-owner-setup'].includes(action);
    return jsonRequest(url,{method:'POST',headers:{'Content-Type':'application/json',...(access?{Authorization:'Bearer '+access}:{})},body:JSON.stringify({action,...fields,...(business?{edition:'business'}:{})})},slow?27000:10000);
  };
+ async function uploadAttachment(file,fields,access){
+   if(business||!access||!file||!file.size||file.size>5*1024*1024)throw Error('添付は5 MiBまでです。');
+   const form=new FormData();form.append('metadata',JSON.stringify({action:'owner-send',...fields}));form.append('file',file,file.name);
+   return jsonRequest(url,{method:'POST',headers:{'Authorization':'Bearer '+access,'x-ssyr-attachment':'1'},body:form},65000);
+ }
+ function downloadAttachment(data){
+   const u=new URL(String(data?.url||''));
+   if(u.origin!==base||!u.pathname.startsWith('/storage/v1/object/sign/ssyr-shinji-private-chat/')||!u.searchParams.has('token'))throw Error('添付の取得先が確認できません。');
+   const a=document.createElement('a');a.href=u.href;a.rel='noreferrer';a.referrerPolicy='no-referrer';a.download='';document.body.append(a);a.click();a.remove();
+ }
+ function attachmentButton(m,onClick){
+   if(typeof m.attachment_name!=='string'||!m.attachment_name||!Number.isSafeInteger(m.attachment_bytes)||m.attachment_bytes<=0)return null;
+   const b=el('button','📎 '+m.attachment_name+'（'+(m.attachment_bytes/1024/1024).toFixed(2)+' MiB）','button primary');
+   b.type='button';b.title='添付をダウンロード';b.addEventListener('click',onClick);return b;
+ }
  const requestId=()=>{if(typeof crypto.randomUUID==='function')return crypto.randomUUID();const b=crypto.getRandomValues(new Uint8Array(16));b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;const s=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');return s.slice(0,8)+'-'+s.slice(8,12)+'-'+s.slice(12,16)+'-'+s.slice(16,20)+'-'+s.slice(20)};
  const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
  const validToken=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
@@ -296,5 +311,5 @@
  }
  const pushLabels={pending:'処理結果未確定',accepted:'通知サービス受付済み',failed:'通知送信失敗',expired:'端末登録期限切れ',disabled:'連絡を保存・通知OFF',unknown:'送信結果未確定'};
  function setBusy(root,busy){for(const b of root.querySelectorAll('button[type=submit]'))b.disabled=busy}
- window.SSYRNotice={base,url,$,call,config,wait,requestId,random,validToken,getDevice,setDevice,clearDevice,getThreads,rememberThread,forgetThread,findLinkedReceiver,readVisitorName,startReceiving,deviceForInvite,validThreadId,inviteFrom,date,el,messageDeleteButton,feedback,decode,publicAuthKey,auth,loginVerification,pushLabels,setBusy,pushSupported,requestPushPermission,preparePush,compatiblePush,pushBinding,pushSubscription,saveChatPush,stopChatPush,privateChoice,finishChatPush};
+ window.SSYRNotice={base,url,$,call,uploadAttachment,downloadAttachment,attachmentButton,config,wait,requestId,random,validToken,getDevice,setDevice,clearDevice,getThreads,rememberThread,forgetThread,findLinkedReceiver,readVisitorName,startReceiving,deviceForInvite,validThreadId,inviteFrom,date,el,messageDeleteButton,feedback,decode,publicAuthKey,auth,loginVerification,pushLabels,setBusy,pushSupported,requestPushPermission,preparePush,compatiblePush,pushBinding,pushSubscription,saveChatPush,stopChatPush,privateChoice,finishChatPush};
 })();

@@ -141,7 +141,7 @@
    const kept=new Set();
    let cursor=root.firstElementChild;
    for(const m of [...messages].reverse()){
-     const mine=m.direction==='inbound',id=String(m.id||''),key=JSON.stringify([m.direction,m.title,m.body]);
+     const mine=m.direction==='inbound',id=String(m.id||''),key=JSON.stringify([m.direction,m.title,m.body,m.attachment_name,m.attachment_mime,m.attachment_bytes]);
      let article=id?old.get(id):null;
      if(!article||messageBodyKeys.get(article)!==key){
        article=el('article',undefined,'bubble '+(mine?'mine':'theirs'));
@@ -157,6 +157,8 @@
          link.href=gift[1];link.rel='noreferrer';link.referrerPolicy='no-referrer';
          body.append(document.createElement('br'),link);
        }else if(!mine)L.appendSample(body,m.body);
+       const attach=!mine?N.attachmentButton(m,()=>{const bound=device,boundThread=thread;void run(async()=>{if(bound!==device||boundThread!==contact?.id)throw Error('チャットをご確認ください。');const result=await N.call('attachment-get',{device:bound,id:m.id});if(bound!==device||boundThread!==contact?.id)throw Error('チャットをご確認ください。');N.downloadAttachment(result);feedback('添付を取得しました。')})}):null;
+       if(attach)body.append(document.createElement('br'),attach);
        article.append(body,el('time',''));
        if(mine&&m.id)article.append(N.messageDeleteButton(run,()=>N.call('chat-delete',{device,id:m.id}),refresh));
      }

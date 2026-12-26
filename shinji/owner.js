@@ -60,6 +60,18 @@
  function showReconnect(on){$('owner-reconnect').hidden=!on}
  function setOwnerBadge(n){try{if(n&&navigator.setAppBadge)void navigator.setAppBadge(n).catch(()=>{});else if(!n&&navigator.clearAppBadge)void navigator.clearAppBadge().catch(()=>{})}catch{}}
  const ownerCall=(action,fields={})=>N.call(action,fields,access);
+ let attachmentFile=null;
+ function clearAttachment(){attachmentFile=null;const input=$('attachment-file');if(input)input.value='';$('attachment-summary').textContent='';$('message-body').required=true}
+ function chooseAttachment(){
+   const f=$('attachment-file').files?.[0];attachmentFile=null;pending=null;$('attachment-summary').textContent='';$('message-body').required=true;
+   if(!f)return;
+   const c=selected();
+   if(!c||business(c)||!c.linked_at||c.revoked_at||!['image/jpeg','image/png','image/webp','video/mp4','application/pdf'].includes(f.type)||f.size<12||f.size>5*1024*1024){clearAttachment();feedback('PNG・JPEG・WebP・MP4・PDF、5 MiBまでです。',true);return}
+   attachmentFile=f;$('message-body').required=false;
+   $('attachment-summary').textContent='送信先：'+c.display_name+'｜'+f.name+'（'+(f.size/1024/1024).toFixed(2)+' MiB）';
+ }
+ $('attachment-file').addEventListener('change',chooseAttachment);
+ $('attachment-clear').addEventListener('click',()=>{clearAttachment();pending=null});
  const business=c=>c?.card_edition==='business';
  const editionLabel=c=>business(c)?"S's-YR（事業用）":'SHINJI（個人用）';
  const editionFilter=$('edition-filter');
@@ -72,14 +84,14 @@
  const selected=()=>contacts.find(c=>c.id===selectedId);
  let requestedContact='';
  function clearAuthInputs(){for(const id of ['login-password','setup-password','setup-confirm','setup-code'])$(id).value='';setupCode=''}
- function hideConsole(){resetGamePermission();resetAnnouncement();requestedContact='';$('owner-acceptance-list').replaceChildren();$('owner-acceptances').hidden=true;access='';saveSession('');showReconnect(false);contacts=[];selectedId='';displayedContact='';drafts.clear();inviteCopies.clear();saveInviteCopies();closeInvite();pending=null;clearStartRequest();setNewChatForm(false);$('new-chat-form').reset();ready=false;mode='chats';editing=false;promoting=false;historySignature='';ownerEnabled=false;$('owner-console').hidden=true;$('login-panel').hidden=false;$('setup-panel').hidden=true;clearAuthInputs();$('invite-panel').hidden=true;$('invite-link').value='';$('contact-form').reset();$('send-form').reset();$('contacts').replaceChildren();$('history').replaceChildren();$('selected-panel').hidden=true;$('edit-panel').hidden=true}
+ function hideConsole(){resetGamePermission();resetAnnouncement();requestedContact='';$('owner-acceptance-list').replaceChildren();$('owner-acceptances').hidden=true;access='';saveSession('');showReconnect(false);contacts=[];selectedId='';displayedContact='';drafts.clear();inviteCopies.clear();saveInviteCopies();closeInvite();pending=null;clearStartRequest();setNewChatForm(false);$('new-chat-form').reset();ready=false;mode='chats';editing=false;promoting=false;historySignature='';ownerEnabled=false;$('owner-console').hidden=true;$('login-panel').hidden=false;$('setup-panel').hidden=true;clearAuthInputs();$('invite-panel').hidden=true;$('invite-link').value='';$('contact-form').reset();$('send-form').reset();clearAttachment();$('contacts').replaceChildren();$('history').replaceChildren();$('selected-panel').hidden=true;$('edit-panel').hidden=true}
  async function run(fn){
    if(busy)return;
    revision++;busy=true;feedback('通信中…');
    // Keep navigation/recovery reachable; only the foreground action is locked.
    const buttons=Array.from(document.querySelectorAll('button')).filter(b=>!['owner-install-button','recover-page'].includes(b.id));
    for(const b of buttons)b.disabled=true;
-   editionFilter.disabled=true;
+   editionFilter.disabled=true;$('attachment-file').disabled=true;
    const slow=setTimeout(()=>feedback('通信に時間がかかっています。画面を再読み込みする前に、送信済みの履歴をご確認ください。'),12000);
    try{await fn()}catch(e){if(access&&(e.status===401||e.status===403)){hideConsole();feedback('再ログインしてください。',true)}else feedback(e.message||'もう一度お試しください。',true)}
    finally{clearTimeout(slow);busy=false;for(const b of buttons)b.disabled=false;updateControls();openRequestedContact()}
@@ -89,6 +101,9 @@
    updateAnnouncementControls();
    const c=selected(),registered=ownerEnabled&&!!ownerSub&&canPush&&Notification.permission==='granted';
    editionFilter.disabled=busy;
+   $('attachment-panel').hidden=!c||business(c)||!c.linked_at||!!c.revoked_at;
+   $('attachment-file').disabled=busy||!c||business(c)||!c.linked_at||!!c.revoked_at;
+   $('attachment-clear').disabled=busy;
    $('muumei-send').disabled=busy||!ready||!contacts.some(wantsMuumei);
    $('reissue').hidden=business(c)||!!c?.legacy_qr;
    $('reissue').disabled=busy||!c||business(c)||!!c.legacy_qr||!!c.linked_at&&!c.revoked_at;
@@ -419,7 +434,7 @@
  function showContact(fill=true){
    const c=selected();$('selected-panel').hidden=!c;$('edit-panel').hidden=!editing;
    if(displayedContact!==selectedId){
-     closeInvite();
+     clearAttachment();pending=null;closeInvite();
      const body=$('message-body'),thread=$('history');
      if(displayedContact&&body.value)drafts.set(displayedContact,body.value);
      else drafts.delete(displayedContact);
@@ -543,6 +558,8 @@
          link.href=gift[1];link.rel='noreferrer';link.referrerPolicy='no-referrer';
          body.append(document.createElement('br'),link);
        }
+       const attach=mine?N.attachmentButton(m,()=>void run(async()=>{if(selectedId!==id)throw Error('送信先をご確認ください。');N.downloadAttachment(await ownerCall('owner-attachment-get',{contactId:id,id:m.id}));feedback('添付を取得しました。')})):null;
+       if(attach)body.append(document.createElement('br'),attach);
        card.append(body,el('time',N.date(m.created_at)+(mine?(m.read_at?' · 既読':waiting?' · 受取待ち':' · 未読'):'')));
        if(mine)card.append(el('small',waiting?'保存済み · 相手の受け取り待ち':m.push_status==='disabled'?'保存済み · 相手の通知 OFF':N.pushLabels[m.push_status]||'通知結果確認中'));
        if(waiting&&mine&&m.body)card.append(draftTransfer(m.body));
@@ -739,11 +756,15 @@
  });
  $('send-form').addEventListener('submit',e=>{e.preventDefault();void run(async()=>{
    if(!selectedId)return;
-   const title='チャット',body=$('message-body').value.trim();if(!body)throw Error('メッセージを入力してください。');
-   const signature=JSON.stringify([selectedId,title,body]);if(!pending||pending.signature!==signature)pending={signature,requestId:N.requestId()};
-   const r=await ownerCall('owner-send',{contactId:selectedId,title,body,requestId:pending.requestId});
+   const title='チャット',body=$('message-body').value.trim(),file=attachmentFile,c=selected(),contactId=selectedId;
+   if(!body&&!file)throw Error('メッセージを入力してください。');
+   if(file&&(!c||business(c)||!c.linked_at||c.revoked_at))throw Error('登録済みのSHINJI個別チャットを選んでください。');
+   const signature=JSON.stringify([contactId,title,body,file&&[file.name,file.size,file.type,file.lastModified]]);
+   if(!pending||pending.signature!==signature)pending={signature,requestId:N.requestId()};
+   const fields={contactId,title,body,requestId:pending.requestId};
+   const r=file?await N.uploadAttachment(file,fields,access):await ownerCall('owner-send',fields);
    if(!r?.message)throw Error('送信結果を確認できません。再送してください。');
-   pending=null;$('send-form').reset();historyPage=0;
+   pending=null;$('send-form').reset();clearAttachment();historyPage=0;
    const push=r.message.push_status,result=push==='disabled'?'相手の通知はOFFまたは未登録です。':N.pushLabels[push]||'通知結果未確定';
    feedback('メッセージを送信しました。 '+result,push==='failed'||push==='expired'||push==='unknown');
    try{await history()}catch{feedback('メッセージを保存しました。 '+result+'。履歴は更新ボタンで確認してください。',true)}

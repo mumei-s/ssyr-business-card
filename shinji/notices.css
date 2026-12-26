@@ -136,3 +136,5 @@ footer{display:flex;flex-wrap:wrap;gap:.65rem 1rem;justify-content:center;paddin
 .gift-entry #claim-info{max-width:28rem;margin:auto;color:#e8ded0}
 .gift-entry #claim-button{width:100%;min-height:52px;font-size:1rem}
 .gift-entry .check{text-align:left;margin:.6rem 0}
+
+#attachment-panel{grid-column:1/-1;min-width:0;max-width:100%;padding:.45rem;border:1px solid currentColor;border-radius:.7rem;display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}#attachment-panel[hidden]{display:none}#attachment-file{min-width:0;max-width:100%;flex:1 1 100%;font-size:1rem}#attachment-summary{flex:1 1 100%;margin:0;overflow-wrap:anywhere} .bubble .button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
