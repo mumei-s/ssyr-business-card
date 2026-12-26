@@ -1142,3 +1142,32 @@ def check_notices(browser,base):
     assert 'preferences' not in requests, 'hidden newsletter choice must not modify preferences'
     ctx.close()
     print("PASS visitor chat without invite, independent owner push, manual phonebook, existing invite and owner login; synthetic only")
+    # Android's close-request handler is checked on both public entry points,
+    # with no real user, sign-in, contact or message.
+    for target,force_fallback in [('shinji/notices.html',False),('shinji/owner/',False),('shinji/notices.html',True)]:
+        android=browser.new_context(viewport={'width':320,'height':760},user_agent='Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',service_workers='block')
+        android.route('https://**/*',lambda r:r.abort())
+        if force_fallback: android.add_init_script("Object.defineProperty(window,'CloseWatcher',{value:undefined,configurable:true})")
+        view=android.new_page()
+        card=base+'shinji/'
+        view.goto(card)
+        view.goto(base+target)
+        view.locator('.signature h1').click()
+        native=view.evaluate("typeof window.CloseWatcher==='function'")
+        def back_request():
+            if native:view.keyboard.press('Escape')
+            else:view.go_back(wait_until='domcontentloaded')
+        back_request()
+        modal=view.locator('#ssyr-exit-confirm')
+        expect(modal).to_be_visible()
+        expect(modal).to_contain_text('終了しますか？')
+        modal.get_by_role('button',name='キャンセル').click()
+        expect(modal).to_have_count(0)
+        assert view.url==base+target
+        back_request()
+        expect(modal).to_be_visible()
+        modal.get_by_role('button',name='終了',exact=True).click()
+        view.wait_for_url(card)
+        android.close()
+    print("PASS Android close request, cancel and exit, supported and fallback")
+
