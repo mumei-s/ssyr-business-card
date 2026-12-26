@@ -627,6 +627,22 @@ def check_notices(browser,base):
     expect(peer.locator('#install-button')).to_be_visible()
     expect(peer.locator('#install-button')).to_have_text('ホーム画面に追加')
     assert peer.locator('.chat-install').evaluate("node=>Boolean(node.compareDocumentPosition(document.querySelector('#messages')) & Node.DOCUMENT_POSITION_FOLLOWING)")
+    # Palette switches are local and all six remain usable at phone width.
+    palette=peer.locator('#chat-theme-select')
+    expect(palette.locator('option')).to_have_count(6)
+    for color in ('gold','silver','ocean','forest','midnight','light'):
+        palette.select_option(color)
+        expect(peer.locator('html')).to_have_attribute('data-chat-theme',color)
+        assert peer.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
+    palette.select_option('silver')
+    assert peer.evaluate("localStorage.getItem('ssyr-shinji-recipient-theme-v1')")=='silver'
+    page.locator('#chat-theme-select').select_option('forest')
+    expect(page.locator('html')).to_have_attribute('data-chat-theme','forest')
+    assert page.evaluate("localStorage.getItem('ssyr-shinji-owner-theme-v1')")=='forest'
+    assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
+    page.locator('#chat-theme-select').select_option('gold')
+    palette.select_option('gold')
+
     peer.evaluate("Object.defineProperty(navigator,'share',{configurable:true,value:async p=>{window.qaShared=p}})")
     peer.locator('#share-card').click()
     assert peer.evaluate('window.qaShared.url')==base+'shinji/'
@@ -822,6 +838,12 @@ def check_notices(browser,base):
     launch.add_init_script("""const native=window.matchMedia.bind(window);
       window.matchMedia=q=>q==='(display-mode: standalone)'?{matches:true,addEventListener(){},removeEventListener(){}}:native(q);""")
     launch.goto(card_url,wait_until='domcontentloaded')
+    expect(launch.locator('#chat-theme-select')).to_have_value('gold')
+    launch.locator('#chat-theme-select').select_option('ocean')
+    launch.reload(wait_until='domcontentloaded')
+    expect(launch.locator('#chat-theme-select')).to_have_value('ocean')
+    expect(launch.locator('html')).to_have_attribute('data-chat-theme','ocean')
+
     expect(launch.locator('#chat-accepted')).to_contain_text('招待を受け取りました')
     assert launch.url==base+'shinji/notices.html'
     launch.locator('a.home').click()
