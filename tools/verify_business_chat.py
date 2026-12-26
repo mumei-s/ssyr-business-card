@@ -264,7 +264,7 @@ def check_business_chat(browser, base):
             expect(row).to_contain_text('事業用')
         check_viewport(owner)
         owner.locator('#message-body').fill('配布地域をお知らせください。')
-        owner.locator('#send-form button').click()
+        owner.locator('#send-form button[type=submit]').click()
         expect(owner.locator('#history')).to_contain_text('配布地域をお知らせください。')
         select.select_option('shinji')
         expect(owner.locator('#contacts .contact-row')).to_have_count(1)
