@@ -15,7 +15,7 @@
   let promptEvent = null;
 
   if (ios) {
-    hint.textContent = '共有ボタン →「ホーム画面に追加」→「追加」。項目が見つからない場合はSafariで開いてください。';
+    hint.textContent = 'Safariの共有メニュー →「ホーム画面に追加」→「追加」。他のブラウザーで見つからない場合はSafariで開いてください。';
   } else if (android) {
     hint.textContent = 'ブラウザーのメニュー →「ホーム画面に追加」（または「アプリをインストール」）。追加済みならアプリ一覧から「' + appName + '」を探せます。';
   } else {

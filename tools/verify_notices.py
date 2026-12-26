@@ -627,10 +627,10 @@ def check_notices(browser,base):
     expect(peer.locator('#install-button')).to_be_visible()
     expect(peer.locator('#install-button')).to_have_text('ホーム画面に追加')
     assert peer.locator('.chat-install').evaluate("node=>Boolean(node.compareDocumentPosition(document.querySelector('#messages')) & Node.DOCUMENT_POSITION_FOLLOWING)")
-    # Palette switches are local and all six remain usable at phone width.
+    # Palette switches are local and all seven remain usable at phone width.
     palette=peer.locator('#chat-theme-select')
-    expect(palette.locator('option')).to_have_count(6)
-    for color in ('gold','silver','ocean','forest','midnight','light'):
+    expect(palette.locator('option')).to_have_count(7)
+    for color in ('gold','silver','ocean','forest','midnight','pink','light'):
         palette.select_option(color)
         expect(peer.locator('html')).to_have_attribute('data-chat-theme',color)
         assert peer.evaluate('document.documentElement.scrollWidth<=window.innerWidth')

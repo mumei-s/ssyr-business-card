@@ -281,3 +281,9 @@ footer{display:flex;flex-wrap:wrap;gap:.65rem 1rem;justify-content:center;paddin
 .owner-sheet .chat-theme-control{justify-self:end;min-width:0;max-width:100%}
 .owner-sheet .chat-theme-control select{width:6.7rem;max-width:100%}
 .attachment-file-name{min-width:0}
+
+:root[data-chat-theme=pink]{color-scheme:light;--bg:#fff0f5;--glow:#edbad3;--ink:#49243a;--muted:#77516a;--line:#d8a9bf;--accent:#95376a;--panel-a:#fffafd;--panel-b:#f7e3ee;--surface:#fbe2ef;--field:#fffafd;--line-strong:#b9809d;--other:#fffafd;--other-border:#d3a1bc;--mine:#f3cbdf;--mine-end:#f8e2ef;--mine-border:#c77ca6;--primary-a:#f9d2e6;--primary-b:#e8a5cb;--primary-ink:#5a2347;--name:#782953;--body-ink:#47223b;--meta:#684455;--danger:#a12c4a;--danger-border:#c8889b;--success-bg:#e6efe3;--success-ink:#375d35;--focus:#a23d75}
+
+/* Keep the visually hidden file picker inside its own column at every width. */
+#send-form #attachment-panel{position:relative}
+#send-form #attachment-file{position:absolute!important;inset:0 auto auto 0;width:1px!important;max-width:1px!important;height:1px!important;min-height:0!important;min-width:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden;clip:rect(0,0,0,0)}
