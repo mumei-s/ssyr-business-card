@@ -884,6 +884,7 @@ def check_notices(browser,base):
     expect(page.locator('#owner-console')).to_be_hidden()
     assert not auth_requests,auth_requests
     assert not errors,errors
-    assert {'visitor-start','chat-send','chat-delete','owner-delete-message','claim','subscribe','test','preferences','read','stop','owner-list','owner-history','owner-send','owner-read','owner-create','owner-push-on','owner-push-test','owner-push-off','card-owner-setup','card-owner-login','card-owner-logout'}.issubset(set(requests)),requests
+    assert {'visitor-start','chat-send','chat-delete','owner-delete-message','claim','subscribe','test','read','stop','owner-list','owner-history','owner-send','owner-read','owner-create','owner-push-on','owner-push-test','owner-push-off','card-owner-setup','card-owner-login','card-owner-logout'}.issubset(set(requests)),requests
+    assert 'preferences' not in requests, 'hidden newsletter choice must not modify preferences'
     ctx.close()
     print("PASS visitor chat without invite, independent owner push, manual phonebook, existing invite and owner login; synthetic only")
