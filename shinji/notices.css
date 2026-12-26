@@ -138,3 +138,16 @@ footer{display:flex;flex-wrap:wrap;gap:.65rem 1rem;justify-content:center;paddin
 .gift-entry .check{text-align:left;margin:.6rem 0}
 
 #attachment-panel{grid-column:1/-1;min-width:0;max-width:100%;padding:.45rem;border:1px solid currentColor;border-radius:.7rem;display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}#attachment-panel[hidden]{display:none}#attachment-file{min-width:0;max-width:100%;flex:1 1 100%;font-size:1rem}#attachment-summary{flex:1 1 100%;margin:0;overflow-wrap:anywhere} .bubble .button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+
+/* Owner composer: full-line input, compact file picker and send action. */
+#send-form{grid-template-columns:minmax(0,1fr) auto;gap:.4rem .5rem;align-items:center}
+#send-form #message-body{grid-column:1/-1;width:100%;min-height:90px;max-width:100%;resize:vertical}
+#send-form #attachment-panel{grid-column:1;min-width:0;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;padding:0;border:0;border-radius:0}
+#send-form #attachment-trigger{display:inline-flex;align-items:center;justify-content:center;min-width:5rem;min-height:44px;font-size:.86rem;cursor:pointer}
+#send-form #attachment-file:disabled+#attachment-trigger{opacity:.45;cursor:default;pointer-events:none}
+#send-form #attachment-file:focus-visible+#attachment-trigger{outline:2px solid #f1cd92;outline-offset:3px}
+#send-form #attachment-clear{min-width:3rem;min-height:44px;padding:.35rem .5rem}
+#send-form #attachment-summary{grid-column:1/-1;min-width:0;overflow-wrap:anywhere;margin:0;font-size:.76rem}
+#send-form #attachment-summary:empty{display:none}
+#send-form button[type=submit]{grid-column:2;min-width:0;white-space:nowrap}
+@media(max-width:500px){.owner-sheet{padding-inline:max(.5rem,env(safe-area-inset-left)) max(.5rem,env(safe-area-inset-right))}#selected-panel{padding-inline:.65rem}#send-form #message-body{font-size:16px;line-height:1.5}}

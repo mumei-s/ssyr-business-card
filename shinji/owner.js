@@ -61,13 +61,13 @@
  function setOwnerBadge(n){try{if(n&&navigator.setAppBadge)void navigator.setAppBadge(n).catch(()=>{});else if(!n&&navigator.clearAppBadge)void navigator.clearAppBadge().catch(()=>{})}catch{}}
  const ownerCall=(action,fields={})=>N.call(action,fields,access);
  let attachmentFile=null;
- function clearAttachment(){attachmentFile=null;const input=$('attachment-file');if(input)input.value='';$('attachment-summary').textContent='';$('message-body').required=true}
+ function clearAttachment(){attachmentFile=null;const input=$('attachment-file');if(input)input.value='';$('attachment-summary').textContent='';$('attachment-clear').hidden=true;$('message-body').required=true}
  function chooseAttachment(){
-   const f=$('attachment-file').files?.[0];attachmentFile=null;pending=null;$('attachment-summary').textContent='';$('message-body').required=true;
+   const f=$('attachment-file').files?.[0];attachmentFile=null;pending=null;$('attachment-summary').textContent='';$('attachment-clear').hidden=true;$('message-body').required=true;
    if(!f)return;
    const c=selected();
    if(!c||business(c)||!c.linked_at||c.revoked_at||!['image/jpeg','image/png','image/webp','video/mp4','application/pdf'].includes(f.type)||f.size<12||f.size>5*1024*1024){clearAttachment();feedback('PNG・JPEG・WebP・MP4・PDF、5 MiBまでです。',true);return}
-   attachmentFile=f;$('message-body').required=false;
+   attachmentFile=f;$('attachment-clear').hidden=false;$('message-body').required=false;
    $('attachment-summary').textContent='送信先：'+c.display_name+'｜'+f.name+'（'+(f.size/1024/1024).toFixed(2)+' MiB）';
  }
  $('attachment-file').addEventListener('change',chooseAttachment);
@@ -103,7 +103,7 @@
    editionFilter.disabled=busy;
    $('attachment-panel').hidden=!c||business(c)||!c.linked_at||!!c.revoked_at;
    $('attachment-file').disabled=busy||!c||business(c)||!c.linked_at||!!c.revoked_at;
-   $('attachment-clear').disabled=busy;
+   $('attachment-clear').disabled=busy;$('attachment-trigger').setAttribute('aria-disabled',String($('attachment-file').disabled));
    $('muumei-send').disabled=busy||!ready||!contacts.some(wantsMuumei);
    $('reissue').hidden=business(c)||!!c?.legacy_qr;
    $('reissue').disabled=busy||!c||business(c)||!!c.legacy_qr||!!c.linked_at&&!c.revoked_at;
