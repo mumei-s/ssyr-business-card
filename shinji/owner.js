@@ -535,7 +535,15 @@
        card.dataset.messageId=String(m.id||'');
        card.append(el('span',mine?'自分':selected()?.display_name||'相手','bubble-name'));
        if(m.title&&m.title!=='チャット')card.append(el('h3',m.title));
-       card.append(el('p',m.body,'message-body'),el('time',N.date(m.created_at)+(mine?(m.read_at?' · 既読':waiting?' · 受取待ち':' · 未読'):'')));
+       const body=el('p',m.body,'message-body');
+       const gift=mine&&typeof m.body==='string'&&m.body.match(/(?:^|\n)(https:\/\/mumei-s\.github\.io\/ssyr-business-card\/shinji\/gift-20261225\/#k=[a-f0-9]{64})$/);
+       if(gift){
+         body.textContent=m.body.slice(0,gift.index).trimEnd();
+         const link=el('a','🎁 クリスマスカードを見る','button primary');
+         link.href=gift[1];link.rel='noreferrer';link.referrerPolicy='no-referrer';
+         body.append(document.createElement('br'),link);
+       }
+       card.append(body,el('time',N.date(m.created_at)+(mine?(m.read_at?' · 既読':waiting?' · 受取待ち':' · 未読'):'')));
        if(mine)card.append(el('small',waiting?'保存済み · 相手の受け取り待ち':m.push_status==='disabled'?'保存済み · 相手の通知 OFF':N.pushLabels[m.push_status]||'通知結果確認中'));
        if(waiting&&mine&&m.body)card.append(draftTransfer(m.body));
        if(mine&&m.id)card.append(N.messageDeleteButton(run,
