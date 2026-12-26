@@ -626,11 +626,23 @@ def check_notices(browser,base):
     assert requests.count('attachment-get')==1 and requests.count('owner-attachment-get')==1
     expect(peer.locator('#install-button')).to_be_visible()
     expect(peer.locator('#install-button')).to_have_text('ホーム画面に追加')
+    # Three public controls are one row, and the chat controls share the next row.
+    assert peer.evaluate("""()=>{
+      const ids=['share-card','install-button','chat-theme-select'];
+      const top=ids.map(id=>document.getElementById(id).getBoundingClientRect().top);
+      return Math.max(...top)-Math.min(...top)<2;
+    }""")
+    assert peer.evaluate("""()=>{
+      const ids=['settings-panel','refresh','chat-latest'];
+      const boxes=ids.map(id=>document.getElementById(id).getBoundingClientRect());
+      return Math.max(...boxes.map(b=>b.top))<Math.min(...boxes.map(b=>b.bottom));
+    }""")
+
     assert peer.locator('.chat-install').evaluate("node=>Boolean(node.compareDocumentPosition(document.querySelector('#messages')) & Node.DOCUMENT_POSITION_FOLLOWING)")
-    # Palette switches are local and all seven remain usable at phone width.
+    # Palette switches are local and all eight remain usable at phone width.
     palette=peer.locator('#chat-theme-select')
-    expect(palette.locator('option')).to_have_count(7)
-    for color in ('gold','silver','ocean','forest','midnight','pink','light'):
+    expect(palette.locator('option')).to_have_count(8)
+    for color in ('gold','silver','ocean','forest','midnight','pink','darkpink','light'):
         palette.select_option(color)
         expect(peer.locator('html')).to_have_attribute('data-chat-theme',color)
         assert peer.evaluate('document.documentElement.scrollWidth<=window.innerWidth')

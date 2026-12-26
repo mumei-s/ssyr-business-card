@@ -287,3 +287,45 @@ footer{display:flex;flex-wrap:wrap;gap:.65rem 1rem;justify-content:center;paddin
 /* Keep the visually hidden file picker inside its own column at every width. */
 #send-form #attachment-panel{position:relative}
 #send-form #attachment-file{position:absolute!important;inset:0 auto auto 0;width:1px!important;max-width:1px!important;height:1px!important;min-height:0!important;min-width:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden;clip:rect(0,0,0,0)}
+
+/* Two deliberate rows: public actions, then chat actions. No empty middle columns. */
+.recipient-chat-page .chat-install{
+ display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1.34fr) minmax(0,1fr);
+ gap:.18rem;align-items:stretch;margin:.08rem 0 .25rem
+}
+.recipient-chat-page #share-card{grid-column:1;grid-row:1}
+.recipient-chat-page #install-button{grid-column:2;grid-row:1}
+.recipient-chat-page .chat-install .chat-theme-control{grid-column:3;grid-row:1;min-width:0;margin:0;display:block}
+.recipient-chat-page .chat-install .chat-theme-control>span[aria-hidden]{display:none}
+.recipient-chat-page .chat-install .chat-theme-control select{width:100%;max-width:100%;height:100%;min-height:40px;font-size:.72rem;padding:.14rem .2rem}
+.recipient-chat-page .chat-install button{min-width:0;width:100%;min-height:40px;padding:.14rem .12rem;font-size:.72rem;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+.recipient-chat-page .chat-install p,.recipient-chat-page .chat-install details{grid-column:1/-1;margin:0}
+.recipient-chat-page .chat-install details{padding:.1rem 0}
+.recipient-chat-page .chat-compact-header{
+ display:grid;grid-template-columns:minmax(0,.68fr) minmax(0,1.55fr) minmax(0,1.35fr);
+ align-items:center;gap:.15rem;padding:0 0 .2rem;margin:0 0 .2rem;border-bottom:1px solid var(--line)
+}
+.recipient-chat-page .chat-compact-header .chat-header-top{display:contents}
+.recipient-chat-page .chat-compact-header .chat-header-top>h2{font-size:.8rem;line-height:1.2;min-width:0;margin:0;overflow-wrap:anywhere}
+.recipient-chat-page .chat-compact-header #settings-panel{min-width:0;width:100%;margin:0;padding:0}
+.recipient-chat-page .chat-compact-header .chat-notification-bar{display:flex;min-width:0;gap:.12rem;flex-wrap:wrap;justify-content:flex-end}
+.recipient-chat-page .chat-compact-header .chat-notification-label{flex:0 1 auto;min-width:0}
+.recipient-chat-page .chat-compact-header .chat-notification-settings .state{font-size:.61rem;padding:.12rem .18rem;white-space:nowrap}
+.recipient-chat-page .chat-compact-header .chat-notification-settings .actions{flex:0 1 auto;min-width:0;gap:.1rem;flex-wrap:wrap;justify-content:flex-end}
+.recipient-chat-page .chat-compact-header .chat-notification-settings .actions button,
+.recipient-chat-page .chat-compact-header .chat-header-nav button{
+ min-width:0;min-height:40px;font-size:.69rem;line-height:1.15;padding:.14rem .15rem;white-space:normal;overflow-wrap:anywhere
+}
+.recipient-chat-page .chat-compact-header .chat-header-nav{
+ display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);gap:.15rem;width:100%;min-width:0;
+ padding:0;margin:0;border:0
+}
+.recipient-chat-page .chat-compact-header .chat-header-nav:has(#chat-latest[hidden]){grid-template-columns:minmax(0,1fr)}
+.recipient-chat-page .chat-compact-header #chat-unread{font-size:.58rem;padding:.12rem}
+@media(min-width:500px){
+ .recipient-chat-page .chat-install{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr)}
+ .recipient-chat-page .chat-compact-header{grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr) minmax(0,1.3fr)}
+ .recipient-chat-page .chat-compact-header .chat-notification-settings .actions button,.recipient-chat-page .chat-compact-header .chat-header-nav button{font-size:.78rem}
+}
+
+:root[data-chat-theme=darkpink]{--bg:#1b1420;--glow:#57314c;--ink:#fff2f9;--muted:#dfbdd2;--line:#86637e;--accent:#f6b3dc;--panel-a:#3a283b;--panel-b:#231c2c;--surface:#38283a;--field:#211725;--line-strong:#bc8bab;--other:#35283c;--other-border:#966d90;--mine:#754363;--mine-end:#563047;--mine-border:#d99abd;--primary-a:#ffd5ed;--primary-b:#df8ebd;--primary-ink:#49223c;--name:#f8d5e9;--body-ink:#fff2f9;--meta:#f1d5e4;--danger:#ffc7d7;--danger-border:#c28b9d;--success-bg:#3b3643;--success-ink:#d8f0dc;--focus:#ffd1ec}
