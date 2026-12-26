@@ -528,6 +528,14 @@ def check_notices(browser,base):
     page.locator('#setup-confirm').fill('SyntheticCardPassword123')
     page.locator('#setup-form button[type="submit"]').click()
     expect(page.locator('#owner-console')).to_be_visible()
+    expect(page.locator('#owner-directory')).to_be_visible()
+    assert page.locator('#owner-directory').evaluate("el=>Boolean(el.compareDocumentPosition(document.querySelector('.owner-secondary')) & Node.DOCUMENT_POSITION_FOLLOWING)")
+    assert page.evaluate("""()=>{
+      const ids=['new-chat','edition-filter','search'];
+      const boxes=ids.map(id=>document.getElementById(id).getBoundingClientRect());
+      return Math.max(...boxes.map(b=>b.top))<Math.min(...boxes.map(b=>b.bottom));
+    }""")
+    assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+1'), page.evaluate("[...document.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>[e.tagName,e.id,Math.round(e.getBoundingClientRect().right)]).slice(0,20)")
     expect(page.locator('#owner-push-on')).to_be_enabled()
     page.locator('#owner-push-on').click()
     expect(page.locator('#owner-push-state')).to_have_text('ON')
@@ -554,6 +562,12 @@ def check_notices(browser,base):
     expect(page.locator('#send-panel')).to_be_visible()
     expect(page.locator('#attachment-trigger')).to_be_visible()
     assert abs(page.locator('#message-body').bounding_box()['width']-page.locator('#send-form').bounding_box()['width'])<2
+    page.locator('#message-body').fill('一覧へ戻る下書き')
+    page.locator('#owner-back-list').click()
+    expect(page.locator('#selected-panel')).to_be_hidden()
+    expect(page.locator('#owner-directory')).to_be_visible()
+    page.locator('.contact-row').filter(has_text='ゲストさん').click()
+    expect(page.locator('#message-body')).to_have_value('一覧へ戻る下書き')
     page.locator('#message-body').fill('テスト返信')
     page.locator('#send-form button[type=submit]').click()
     expect(page.locator('#feedback')).to_contain_text('通知サービス受付済み')

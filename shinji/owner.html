@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101417"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://slamzhgsawfnmwlejgqp.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'"><title>管理者専用電話帳 | S's-YR</title><link rel="apple-touch-icon" href="./logo-spectrum.webp"><link rel="stylesheet" href="./notices.css?v=colour-series-20261226"><script src="./notice-common.js?v=ondemand-media-20261226" defer></script><script src="./invite-qr.js?v=1" defer></script><script src="./chat-layout.js?v=2" defer></script><script src="./owner.js?v=ondemand-media-20261226" defer></script>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101417"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://slamzhgsawfnmwlejgqp.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'"><title>管理者専用電話帳 | S's-YR</title><link rel="apple-touch-icon" href="./logo-spectrum.webp"><link rel="stylesheet" href="./notices.css?v=owner-dashboard-20261226"><script src="./notice-common.js?v=ondemand-media-20261226" defer></script><script src="./invite-qr.js?v=1" defer></script><script src="./chat-layout.js?v=2" defer></script><script src="./owner.js?v=owner-dashboard-20261226" defer></script>
   <link rel="icon" type="image/png" sizes="96x96" href="./brand-96.png?v=share-2">
   <link rel="shortcut icon" href="./brand-96.png?v=share-2" type="image/png">
   <meta property="og:site_name" content="S's-YR">
@@ -14,8 +14,8 @@
   <meta property="og:url" content="https://mumei-s.github.io/ssyr-business-card/shinji/owner.html">
 <script src="./chat-theme.js?v=colour-series-20261226" defer></script></head><body>
 <main class="sheet owner-sheet"><header class="masthead"><a class="home" href="./">← 名刺へ</a><label class="chat-theme-control"><span aria-hidden="true">🎨</span><span class="sr-only">チャットの配色</span><select id="chat-theme-select" aria-label="チャットの配色"><optgroup label="スタンダード"><option value="gold">ゴールド</option><option value="silver">シルバー</option><option value="ocean">オーシャン</option><option value="forest">フォレスト</option><option value="midnight">ミッドナイト</option><option value="pink">ローズピンク</option><option value="light">ライト</option></optgroup><optgroup label="ブラックシリーズ"><option value="darkpink">ブラック✕ピンク</option><option value="black-gold">ブラック✕ゴールド</option><option value="black-silver">ブラック✕シルバー</option><option value="black-blue">ブラック✕ブルー</option><option value="black-green">ブラック✕グリーン</option><option value="black-purple">ブラック✕パープル</option></optgroup><optgroup label="ホワイトシリーズ"><option value="white-pink">ホワイト✕ピンク</option><option value="white-gold">ホワイト✕ゴールド</option><option value="white-silver">ホワイト✕シルバー</option><option value="white-blue">ホワイト✕ブルー</option><option value="white-green">ホワイト✕グリーン</option><option value="white-purple">ホワイト✕パープル</option></optgroup></select></label><div class="signature"><img src="./logo-silver.webp" alt="" width="52" height="52"><div><span class="eyebrow">OWNER / CONTACTS</span><h1>S's-YR 電話帳</h1><p>管理者専用</p></div></div></header>
-  <section class="owner-install-panel" id="owner-install"><div class="owner-install-copy"><img src="./owner/icon.svg" width="44" height="44" alt=""><div><strong>管理者アプリ</strong><p>名刺とは別にホーム画面から開けます。</p></div></div><a class="button primary" id="owner-app-link" href="./owner/?v=flow-fix-1">ホーム画面に追加</a></section>
-  <div class="connection-recovery"><button id="recover-page" type="button">画面を再読み込み</button></div>
+  <div class="owner-device-bar"><section class="owner-install-panel" id="owner-install"><div class="owner-install-copy"><img src="./owner/icon.svg" width="44" height="44" alt=""><div><strong>管理者アプリ</strong><p>名刺とは別にホーム画面から開けます。</p></div></div><a class="button primary" id="owner-app-link" href="./owner/?v=flow-fix-1">ホーム画面に追加</a></section>
+  <div class="connection-recovery"><button id="recover-page" type="button">画面を再読み込み</button></div></div>
   <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
   <section class="panel" id="login-panel">
     <h2>管理者ログイン</h2>
@@ -47,15 +47,50 @@
       <h2 id="owner-acceptances-title">新しい相談・招待の受け取り</h2>
       <div id="owner-acceptance-list"></div>
     </section>
-    <section class="panel compact-panel" aria-label="管理者通知">
-      <div class="between"><h2>管理者通知 <span id="owner-push-state" class="state">確認中</span></h2><button id="logout" type="button">ログアウト</button></div>
-      <p id="owner-session-status" class="muted" aria-live="polite"></p>
-      <p id="owner-push-guide" class="muted">招待の受け取りと新着メッセージをこの端末に通知します。</p>
-      <div class="actions"><button id="owner-push-on" type="button" class="primary" disabled>管理者通知をON</button><button id="owner-push-test" type="button" disabled>テスト</button><button id="owner-push-off" type="button" disabled>OFF</button></div>
+    <section class="panel compact-panel owner-notification-panel" aria-label="管理者通知">
+      <div class="owner-notification-row"><h2>通知 <span id="owner-push-state" class="state">確認中</span></h2><button id="owner-push-on" type="button" class="primary" aria-label="管理者通知をON" disabled>ON</button><button id="owner-push-off" type="button" aria-label="管理者通知をOFF" disabled>OFF</button><button id="owner-push-test" type="button" disabled>テスト</button><button id="logout" type="button">ログアウト</button></div>
+      <details class="owner-notification-help"><summary>通知・ログイン設定の詳細</summary><p id="owner-session-status" class="muted" aria-live="polite"></p><p id="owner-push-guide" class="muted">招待の受け取りと新着メッセージをこの端末に通知します。</p></details>
       
     </section>
+    <div class="owner-workspace"><section class="panel" id="owner-directory" aria-labelledby="list-title">
+      <div class="owner-directory-toolbar"><h2 id="list-title">一覧 <span id="contact-count"></span></h2><div class="tabs-simple" role="group" aria-label="管理画面の切替"><button id="tab-chats" type="button" aria-pressed="true">チャット <span id="unread-count"></span></button><button id="tab-contacts" type="button" aria-pressed="false">電話帳</button></div><button id="reload" type="button">更新</button></div>
+      <p id="chat-list-guide" class="sr-only">事業用のご相談とSHINJI宛てのチャットが届きます。相手の名前を押すと、その人に返信できます。</p>
+      <div class="owner-directory-tools"><div class="owner-directory-add"><button id="new-chat" type="button" class="primary" aria-label="SHINJIの専用リンクで招待する" aria-expanded="false" aria-controls="new-chat-form">＋ 招待</button><button id="new-contact" type="button" class="primary" aria-label="連絡先を追加" hidden>＋ 追加</button></div>
+      <label><span class="sr-only">名刺で絞り込み</span><select id="edition-filter" aria-label="名刺で絞り込み"><option value="">すべての名刺</option><option value="business">S's-YR（事業用）</option><option value="shinji">SHINJI（個人用）</option></select></label>
+      <label><span class="sr-only">検索</span><input id="search" type="search" aria-label="検索" placeholder="名前・メール・電話"></label></div>
+      <form id="new-chat-form" hidden>
+        <label>相手の呼び名（管理用・任意）<input id="new-chat-name" maxlength="100" autocomplete="off"></label>
+        <label>最初のメッセージ<textarea id="new-chat-body" rows="3" maxlength="2000" required></textarea></label>
+        <div class="actions"><button type="submit" class="primary">メッセージを保存してリンクを作る</button><button type="button" id="cancel-new-chat">閉じる</button></div>
+      </form>
+      <div id="contacts" aria-label="連絡先一覧"></div>
+    </section>
+    <section class="panel" id="edit-panel" hidden><h2 id="edit-title">連絡先を追加</h2>
+      <form id="contact-form"><label>名前<input id="contact-name" required maxlength="100" autocomplete="off"></label><label>メール<input id="contact-email" type="email" maxlength="254" autocomplete="off"></label><label>電話番号<input id="contact-phone" type="tel" maxlength="50" autocomplete="off"></label><label>メモ<textarea id="contact-memo" maxlength="500" rows="2"></textarea></label><button class="primary" type="submit">保存する</button></form>
+    </section>
+    <section class="panel" id="selected-panel" hidden>
+      <div class="owner-conversation-context"><button type="button" id="owner-back-list" class="subtle">一覧へ ↑</button><p id="selected-edition"></p><button id="hide-selected" type="button" class="subtle" hidden>解除済みのチャットを一覧から消す</button></div>
+      <div class="between owner-selected-heading"><h2 id="selected-name"></h2><span class="state" id="selected-state"></span></div>
+      <div id="invite-handoff" class="invite-handoff" hidden>
+        <p>この会話を受け取るには、相手本人に専用QRを読み取ってもらうか、リンクを共有してください。</p>
+        <button type="button" id="show-invite" class="primary" aria-expanded="false" aria-controls="invite-panel">専用QRを表示</button>
+        <div id="invite-panel" hidden>
+          <canvas id="invite-qr" role="img" aria-label="選択中の相手がチャットを受け取るための専用QRコード"></canvas>
+          <p id="invite-qr-unavailable" hidden>QRを表示できません。下のリンクを共有してください。</p>
+          <label>相手本人に渡すリンク<input id="invite-link" readonly></label>
+          <div class="actions"><button id="copy-invite" type="button">リンクをコピー</button><button id="share-invite" type="button" class="primary">共有する</button></div>
+          <p class="muted">7日間・1回限り。相手のスマホで「チャットを開く」を押すと受け取れます。</p>
+        </div>
+      </div>
+      <div class="actions owner-contact-actions"><a id="mail-contact" class="button" hidden>通常のメール</a><a id="call-contact" class="button" hidden>電話する</a><button id="promote-contact" type="button" hidden>電話帳に追加</button></div>
+      <div id="history-panel"><div class="between"><h3>会話</h3><button type="button" id="owner-chat-latest" class="subtle chat-latest">最新へ ↓</button></div><div id="history" class="chat-messages" role="log" aria-live="polite"></div><div class="actions owner-history-nav"><button id="history-prev" type="button" disabled>新しい履歴</button><button id="history-next" type="button" disabled>古い履歴</button></div></div>
+      <div id="send-panel" hidden><form id="send-form" class="chat-composer"><input id="message-title" type="hidden" value="チャット"><label class="sr-only" for="message-body">メッセージ</label><textarea id="message-body" rows="3" required maxlength="2000" placeholder="チャットメッセージを入力…"></textarea><div id="attachment-panel"><input id="attachment-file" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf" aria-label="添付ファイルを選択（5 MiBまで）"><label for="attachment-file" id="attachment-trigger" class="button">📎 添付</label><button id="attachment-clear" class="button subtle" type="button" hidden>解除</button></div><button class="primary" type="submit">チャット送信</button><p id="attachment-summary" aria-live="polite"></p></form></div>
+      <details class="auth-options"><summary>相手との接続設定</summary><div class="actions"><button id="reissue" type="button">個別チャットリンクを発行</button><button id="owner-transfer-start" type="button">機種変更用リンク</button><button id="revoke" type="button">端末の接続を解除</button></div></details>
+    </section>
+    </div>
+    <section class="owner-secondary" aria-label="その他の管理"><h2>その他の管理</h2>
     <details class="panel auth-options" id="owner-game-panel">
-      <summary>ひかり専用ゲーム</summary>
+      <summary>ゲーム設定（管理者用）</summary>
       <p>SHINJIの名刺で、ひかりさんと確認できた会話を1件選んでください。その会話を受け取ったブラウザーでゲームを開けます。</p>
       <p id="owner-game-current" aria-live="polite"></p>
       <label>受け取り済みの会話<select id="owner-game-contact" disabled><option value="">会話を選んでください</option></select></label>
@@ -80,42 +115,7 @@
       </form>
       <p class="feedback" id="owner-announcement-status" role="status" aria-live="polite"></p>
     </details>
-    <section class="panel"><div class="between"><h2 id="list-title">チャット <span id="contact-count"></span></h2><button id="reload" type="button">更新</button></div>
-      <div class="tabs-simple" role="group" aria-label="管理画面の切替"><button id="tab-chats" type="button" aria-pressed="true">チャット <span id="unread-count"></span></button><button id="tab-contacts" type="button" aria-pressed="false">電話帳</button></div>
-      <p id="chat-list-guide" class="muted">事業用のご相談とSHINJI宛てのチャットが届きます。相手の名前を押すと、その人に返信できます。</p>
-      <div class="actions"><button id="new-chat" type="button" class="primary" aria-expanded="false" aria-controls="new-chat-form">SHINJIの専用リンクで招待する</button></div>
-      <form id="new-chat-form" hidden>
-        <label>相手の呼び名（管理用・任意）<input id="new-chat-name" maxlength="100" autocomplete="off"></label>
-        <label>最初のメッセージ<textarea id="new-chat-body" rows="3" maxlength="2000" required></textarea></label>
-        <div class="actions"><button type="submit" class="primary">メッセージを保存してリンクを作る</button><button type="button" id="cancel-new-chat">閉じる</button></div>
-      </form>
-      <div class="actions"><button id="new-contact" type="button" class="primary" hidden>＋ 連絡先を追加</button></div>
-      <div class="owner-contact-filters"><label>名刺で絞り込み<select id="edition-filter"><option value="">すべての名刺</option><option value="business">S's-YR（事業用）</option><option value="shinji">SHINJI（個人用）</option></select></label>
-      <label>検索<input id="search" type="search" placeholder="名前・メール・電話番号"></label></div><div id="contacts"></div>
-    </section>
-    <section class="panel" id="edit-panel" hidden><h2 id="edit-title">連絡先を追加</h2>
-      <form id="contact-form"><label>名前<input id="contact-name" required maxlength="100" autocomplete="off"></label><label>メール<input id="contact-email" type="email" maxlength="254" autocomplete="off"></label><label>電話番号<input id="contact-phone" type="tel" maxlength="50" autocomplete="off"></label><label>メモ<textarea id="contact-memo" maxlength="500" rows="2"></textarea></label><button class="primary" type="submit">保存する</button></form>
-    </section>
-    <section class="panel" id="selected-panel" hidden>
-      <p id="selected-edition"></p>
-      <div class="between"><h2 id="selected-name"></h2><span class="state" id="selected-state"></span></div>
-      <button id="hide-selected" type="button" hidden>解除済みのチャットを一覧から消す</button>
-      <div id="invite-handoff" class="invite-handoff" hidden>
-        <p>この会話を受け取るには、相手本人に専用QRを読み取ってもらうか、リンクを共有してください。</p>
-        <button type="button" id="show-invite" class="primary" aria-expanded="false" aria-controls="invite-panel">専用QRを表示</button>
-        <div id="invite-panel" hidden>
-          <canvas id="invite-qr" role="img" aria-label="選択中の相手がチャットを受け取るための専用QRコード"></canvas>
-          <p id="invite-qr-unavailable" hidden>QRを表示できません。下のリンクを共有してください。</p>
-          <label>相手本人に渡すリンク<input id="invite-link" readonly></label>
-          <div class="actions"><button id="copy-invite" type="button">リンクをコピー</button><button id="share-invite" type="button" class="primary">共有する</button></div>
-          <p class="muted">7日間・1回限り。相手のスマホで「チャットを開く」を押すと受け取れます。</p>
-        </div>
-      </div>
-      <div class="actions"><a id="mail-contact" class="button" hidden>通常のメール</a><a id="call-contact" class="button" hidden>電話する</a><button id="promote-contact" type="button" hidden>電話帳に追加</button></div>
-      <div id="history-panel"><div class="between"><h3>会話</h3><button type="button" id="owner-chat-latest" class="subtle chat-latest">表示中の最新メッセージへ ↓</button></div><div id="history" class="chat-messages" role="log" aria-live="polite"></div><div class="actions"><button id="history-prev" type="button" disabled>新しい履歴</button><button id="history-next" type="button" disabled>古い履歴</button></div></div>
-      <div id="send-panel" hidden><form id="send-form" class="chat-composer"><input id="message-title" type="hidden" value="チャット"><label class="sr-only" for="message-body">メッセージ</label><textarea id="message-body" rows="3" required maxlength="2000" placeholder="チャットメッセージを入力…"></textarea><div id="attachment-panel"><input id="attachment-file" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf" aria-label="添付ファイルを選択（5 MiBまで）"><label for="attachment-file" id="attachment-trigger" class="button">📎 添付</label><button id="attachment-clear" class="button subtle" type="button" hidden>解除</button></div><button class="primary" type="submit">チャット送信</button><p id="attachment-summary" aria-live="polite"></p></form></div>
-      <details class="auth-options"><summary>相手との接続設定</summary><div class="actions"><button id="reissue" type="button">個別チャットリンクを発行</button><button id="owner-transfer-start" type="button">機種変更用リンク</button><button id="revoke" type="button">端末の接続を解除</button></div></details>
-    </section>
     <details class="panel auth-options" id="muumei-panel"><summary>MUUMEI正式公開の案内</summary><p>希望者へ正式公開後に一度だけ配信します。</p><button type="button" id="muumei-send" disabled>希望者に案内を送る</button><p id="muumei-state"></p></details>
+    </section>
   </div><footer><a href="./">デジタル名刺に戻る</a></footer>
 </main></body></html>

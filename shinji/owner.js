@@ -428,6 +428,7 @@
  }
  function renderContacts(){
    const q=$('search').value.toLowerCase().trim(),list=$('contacts');
+   const listScroll=list.scrollTop;
    list.replaceChildren();
    const matches=contacts.filter(matchesEdition).filter(c=>mode==='contacts'?isSaved(c):!c.chat_hidden_at&&(c.owner_started||!!c.linked_at||!!c.chat_updated_at||!!c.unread||!!c.revoked_at)).filter(c=>[c.display_name,c.email,c.phone,c.memo].some(v=>String(v||'').toLowerCase().includes(q)));
    $('contact-count').textContent='('+matches.length+'件)';
@@ -475,6 +476,7 @@
      }else container.append(row);
    }
    if(!list.childElementCount)list.append(el('p',mode==='chats'?'新しいチャットはありません。':'電話帳に連絡先を追加できます。','muted'));
+   list.scrollTop=listScroll;
  }
  function showContact(fill=true){
    const c=selected();$('selected-panel').hidden=!c;$('edit-panel').hidden=!editing;
@@ -719,6 +721,11 @@
      feedback(result.invite?'専用QRとリンクを用意しました。':'作成済みのチャットを開きました。');
      await history();
    });
+ });
+ $('owner-back-list')?.addEventListener('click',()=>{
+   if(busy)return;
+   if(!editing){revision++;selectedId='';historyPage=0;historySignature='';promoting=false;showContact();renderContacts();feedback()}
+   $('owner-directory')?.scrollIntoView({block:'start',behavior:'auto'});
  });
  $('tab-chats').addEventListener('click',()=>changeMode('chats'));
  $('tab-contacts').addEventListener('click',()=>changeMode('contacts'));

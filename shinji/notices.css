@@ -369,3 +369,101 @@ footer{display:flex;flex-wrap:wrap;gap:.65rem 1rem;justify-content:center;paddin
 .recipient-chat-page .chat-install .chat-theme-control select{font-size:.66rem;padding:.12rem .15rem}
 .owner-sheet .chat-theme-control select{width:8.2rem;max-width:100%}
 @media(min-width:500px){.recipient-chat-page .chat-install .chat-theme-control select{font-size:.76rem}}
+
+/* Owner dashboard only: phone-first directory, chat, then secondary management. */
+.owner-sheet:has(#owner-console:not([hidden])){max-width:74rem;padding-top:max(.35rem,env(safe-area-inset-top));padding-bottom:max(.8rem,env(safe-area-inset-bottom))}
+.owner-sheet:has(#owner-console:not([hidden])) .masthead{grid-template-columns:auto minmax(0,1fr) auto;gap:.22rem;margin:0 0 .25rem;padding:0 0 .2rem;border-bottom:1px solid var(--line)}
+.owner-sheet:has(#owner-console:not([hidden])) .masthead>.home{grid-column:1;grid-row:1;min-height:36px;font-size:.73rem;white-space:nowrap}
+.owner-sheet:has(#owner-console:not([hidden])) .masthead .signature{grid-column:2;grid-row:1;min-width:0;gap:.25rem;padding:0;border:0}
+.owner-sheet:has(#owner-console:not([hidden])) .masthead .signature img{width:28px;height:28px;flex:none}
+.owner-sheet:has(#owner-console:not([hidden])) .masthead .signature h1{font-size:.93rem;line-height:1.2;overflow-wrap:anywhere}
+.owner-sheet:has(#owner-console:not([hidden])) .masthead .signature :is(.eyebrow,p){display:none}
+.owner-sheet:has(#owner-console:not([hidden])) .masthead .chat-theme-control{grid-column:3;grid-row:1}
+.owner-sheet:has(#owner-console:not([hidden])) .masthead .chat-theme-control>span[aria-hidden]{display:none}
+.owner-sheet:has(#owner-console:not([hidden])) .masthead .chat-theme-control select{width:8.2rem;max-width:100%;font-size:.66rem;min-height:36px;padding:.2rem}
+.owner-sheet:has(#owner-console:not([hidden])) .owner-device-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.25rem;align-items:start;margin:.15rem 0}
+.owner-sheet:has(#owner-console:not([hidden])) .owner-install-panel{display:block;margin:0;padding:0;border:0;background:none}
+.owner-sheet:has(#owner-console:not([hidden])) .owner-install-copy{display:none}
+.owner-sheet:has(#owner-console:not([hidden])) .owner-install-panel #owner-install-button,.owner-sheet:has(#owner-console:not([hidden])) .owner-install-panel #owner-app-link{width:100%;min-height:38px;padding:.2rem .4rem}
+.owner-sheet:has(#owner-console:not([hidden])) .owner-device-bar .connection-recovery{margin:0}
+.owner-sheet:has(#owner-console:not([hidden])) .owner-device-bar .connection-recovery button{width:100%;min-height:38px;padding:.2rem .4rem}
+.owner-sheet:has(#owner-console:not([hidden])) .owner-install-panel .auth-options{font-size:.72rem;margin:0;padding:.25rem 0}
+.owner-sheet:has(#owner-console:not([hidden])) .owner-install-panel .auth-options p{margin:.15rem 0;font-size:.72rem;line-height:1.4}
+.owner-sheet .owner-notification-panel{margin:.25rem 0;padding:.35rem .4rem}
+.owner-sheet .owner-notification-row{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,.64fr) minmax(0,.64fr) minmax(0,.95fr) minmax(0,1.3fr);gap:.18rem;align-items:center}
+.owner-sheet .owner-notification-row h2{font-size:.77rem;line-height:1.2;margin:0;min-width:0;overflow-wrap:anywhere}
+.owner-sheet .owner-notification-row #owner-push-state{font-size:.66rem;margin:0;padding:.12rem .2rem}
+.owner-sheet .owner-notification-row button{min-width:0;min-height:38px;font-size:.72rem;line-height:1.15;padding:.15rem .2rem;white-space:normal;overflow-wrap:anywhere}
+.owner-sheet .owner-notification-help{margin:.2rem 0 0}
+.owner-sheet .owner-notification-help summary{font-size:.68rem;color:var(--muted);cursor:pointer}
+.owner-sheet .owner-notification-help p{font-size:.72rem;line-height:1.4;margin:.15rem 0}
+.owner-sheet .owner-notification-help p:empty{display:none}
+.owner-sheet #owner-acceptances{margin:.25rem 0;padding:.4rem}
+.owner-sheet #owner-acceptances h2{font-size:.85rem;margin:.1rem 0 .25rem;color:var(--accent)}
+.owner-sheet #owner-acceptance-list .contact-row{margin:.2rem 0;padding:.38rem .4rem}
+.owner-sheet .owner-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:.35rem;align-items:start}
+.owner-sheet .owner-workspace>.panel{margin:0;padding:.45rem;min-width:0}
+.owner-sheet .owner-directory-toolbar{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,2fr) minmax(0,.62fr);gap:.18rem;align-items:center;margin:0 0 .25rem}
+.owner-sheet .owner-directory-toolbar h2{font-size:.78rem;line-height:1.25;margin:0;min-width:0;overflow-wrap:anywhere}
+.owner-sheet .owner-directory-toolbar #contact-count{font-size:.68rem;color:var(--muted)}
+.owner-sheet .owner-directory-toolbar .tabs-simple{margin:0;gap:.16rem;min-width:0}
+.owner-sheet .owner-directory-toolbar button{min-height:38px;min-width:0;padding:.18rem .15rem;font-size:.72rem;line-height:1.15;overflow-wrap:anywhere}
+.owner-sheet .owner-directory-tools{display:grid;grid-template-columns:minmax(0,.76fr) minmax(0,1.1fr) minmax(0,1.25fr);gap:.2rem;align-items:stretch;margin:0 0 .25rem}
+.owner-sheet .owner-directory-add{min-width:0}
+.owner-sheet .owner-directory-add button{width:100%;min-width:0;min-height:40px;font-size:.72rem;line-height:1.2;padding:.15rem}
+.owner-sheet .owner-directory-tools:has(#new-chat[hidden]):has(#new-contact[hidden]){grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+.owner-sheet .owner-directory-tools:has(#new-chat[hidden]):has(#new-contact[hidden]) .owner-directory-add{display:none}
+.owner-sheet .owner-directory-tools :is(select,input){width:100%;min-width:0;max-width:100%;min-height:40px;font-size:.75rem;padding:.2rem .35rem}
+.owner-sheet .owner-directory-tools #search{font-size:16px}
+.owner-sheet .owner-directory-tools #search::placeholder{font-size:.7rem}
+.owner-sheet #contacts{min-width:0;padding:0;margin:0}
+.owner-sheet #contacts .contact-row{margin:.2rem 0;padding:.35rem .42rem;min-height:45px;gap:.25rem;text-align:left}
+.owner-sheet #contacts .contact-row-text{gap:.05rem;min-width:0}
+.owner-sheet #contacts .contact-row-text strong{font-size:.86rem;line-height:1.2}
+.owner-sheet #contacts .contact-row-text small{font-size:.65rem;line-height:1.35}
+.owner-sheet #contacts .state{font-size:.65rem;padding:.13rem .25rem;max-width:40%;white-space:normal;overflow-wrap:anywhere}
+.owner-sheet #contacts .active-chat-row{gap:.2rem}
+.owner-sheet #contacts .remove-chat,.owner-sheet #contacts .hide-revoked{font-size:.66rem;min-height:36px;padding:.15rem .25rem;color:var(--danger,#f4d4c9)}
+.owner-sheet #contacts .revoked-chat-row{margin:.2rem 0;padding:.12rem .2rem}
+.owner-sheet #contacts .chat-edition-group>h3{font-size:.75rem;margin:.3rem 0 .1rem}
+.owner-sheet #contacts .chat-edition-group+.chat-edition-group{margin-top:.35rem;padding-top:.1rem}
+.owner-sheet .owner-workspace:has(#selected-panel:not([hidden])) #contacts{max-height:11rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.owner-sheet .owner-conversation-context{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.25rem;align-items:center;padding-bottom:.18rem;border-bottom:1px solid var(--line)}
+.owner-sheet .owner-conversation-context #selected-edition{font-size:.7rem;margin:0;min-width:0;overflow-wrap:anywhere}
+.owner-sheet .owner-conversation-context button{font-size:.7rem;min-height:36px;padding:.15rem .32rem;white-space:normal;overflow-wrap:anywhere}
+.owner-sheet .owner-conversation-context #hide-selected{max-width:8rem;color:var(--danger,#f4d4c9);font-size:.65rem}
+.owner-sheet .owner-selected-heading{align-items:center;margin:.22rem 0;gap:.3rem}
+.owner-sheet .owner-selected-heading h2{font-size:1.02rem;margin:0;min-width:0}
+.owner-sheet .owner-selected-heading .state{font-size:.65rem;max-width:48%;padding:.16rem .25rem;text-align:right}
+.owner-sheet .owner-contact-actions{margin:.15rem 0;gap:.2rem}
+.owner-sheet .owner-contact-actions:not(:has(>:not([hidden]))){display:none}
+.owner-sheet .owner-contact-actions :is(button,a){font-size:.7rem;min-height:36px;padding:.18rem .28rem}
+.owner-sheet #history-panel{margin:0;padding:0;border-top:1px solid var(--line)}
+.owner-sheet #history-panel>.between{align-items:center;margin:.1rem 0;gap:.25rem}
+.owner-sheet #history-panel>.between h3{font-size:.8rem;margin:0}
+.owner-sheet #owner-chat-latest{margin:0;min-height:36px;padding:.15rem .38rem;font-size:.72rem}
+.owner-sheet .owner-history-nav{gap:.2rem;margin:.2rem 0}
+.owner-sheet .owner-history-nav:has(#history-prev:disabled):has(#history-next:disabled){display:none}
+.owner-sheet .owner-history-nav button{min-height:36px;padding:.15rem .4rem;font-size:.72rem}
+.owner-sheet #history{padding:.25rem .1rem;gap:.4rem}
+.owner-sheet #send-panel{margin:.2rem 0;padding:.2rem 0}
+.owner-sheet #send-form{margin:0;gap:.25rem}
+.owner-sheet #send-form #message-body{min-height:64px}
+.owner-sheet #selected-panel>.auth-options{margin:.2rem 0;padding:.2rem 0}
+.owner-sheet #selected-panel>.auth-options summary{font-size:.74rem;padding:.15rem 0}
+.owner-sheet .owner-secondary{margin:.55rem 0 0}
+.owner-sheet .owner-secondary:not(:has(details:not([hidden]))){display:none}
+.owner-sheet .owner-secondary>h2{font-size:.8rem;color:var(--muted);margin:0 0 .2rem}
+.owner-sheet .owner-secondary>.panel{margin:.2rem 0;padding:.4rem .5rem}
+.owner-sheet .owner-secondary>.panel summary{font-size:.78rem;padding:.2rem 0;cursor:pointer}
+.owner-sheet .owner-secondary #owner-announcement-panel{border-top:1px solid var(--line)}
+@media(min-width:800px){
+ .owner-sheet .owner-workspace:has(#selected-panel:not([hidden])),.owner-sheet .owner-workspace:has(#edit-panel:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(0,1.55fr)}
+ .owner-sheet .owner-workspace #owner-directory{grid-column:1;grid-row:1 / span 2}
+ .owner-sheet .owner-workspace #edit-panel:not([hidden]){grid-column:2;grid-row:1}
+ .owner-sheet .owner-workspace #selected-panel:not([hidden]){grid-column:2;grid-row:2}
+ .owner-sheet .owner-workspace:not(:has(#edit-panel:not([hidden]))) #selected-panel:not([hidden]){grid-row:1}
+ .owner-sheet .owner-workspace:has(#selected-panel:not([hidden])) #contacts{max-height:58vh}
+ .owner-sheet .owner-secondary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem}
+ .owner-sheet .owner-secondary>h2{grid-column:1/-1}
+}
