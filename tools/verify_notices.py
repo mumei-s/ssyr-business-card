@@ -282,6 +282,11 @@ def check_notices(browser,base):
                 item={'id':REPLY_ID,'title':'チャット','body':b['body'],'direction':'outbound','created_at':DATE,'read_at':None,'push_status':'accepted' if contact_id==VID else 'disabled'}
                 threads[contact_id].insert(0,item)
                 done({'message':item})
+            elif a=='owner-edit-message':
+                assert b['contactId']==VID and b['id']==REPLY_ID and b['body']=='テスト返信・編集' and b['expectedEditedAt'] is None
+                item=next(m for m in threads[VID] if m['id']==REPLY_ID)
+                item['body']=b['body'];item['edited_at']=DATE
+                done({'ok':True})
             elif a=='owner-delete-message':
                 assert b['contactId']==VID and b['id']==REPLY_ID
                 if state.pop('fail_delete', False):
@@ -492,8 +497,10 @@ def check_notices(browser,base):
     expect(page.locator('#selected-name')).to_have_text('ゲストさん')
     expect(page.locator('#unread-count')).to_have_text('')
     expect(page.locator('#send-panel')).to_be_visible()
+    expect(page.locator('#attachment-trigger')).to_be_visible()
+    assert abs(page.locator('#message-body').bounding_box()['width']-page.locator('#send-form').bounding_box()['width'])<2
     page.locator('#message-body').fill('テスト返信')
-    page.locator('#send-form button').click()
+    page.locator('#send-form button[type=submit]').click()
     expect(page.locator('#feedback')).to_contain_text('通知サービス受付済み')
     # An independently open visitor chat sees the reply and its later removal.
     peer_ctx = browser.new_context(service_workers='block')
@@ -506,6 +513,15 @@ def check_notices(browser,base):
     expect(peer_reply.get_by_role('button',name='削除')).to_have_count(0)
     reply = page.locator('#history article').filter(has_text='テスト返信')
     expect(reply).to_contain_text('通知サービス受付済み')
+    reply.get_by_role('button',name='編集').click()
+    expect(page.locator('.sent-edit-dialog')).to_be_visible()
+    page.locator('.sent-edit-input').fill('テスト返信・編集')
+    page.locator('.sent-edit-dialog').get_by_role('button',name='保存').click()
+    expect(reply).to_contain_text('テスト返信・編集')
+    expect(reply).to_contain_text('編集済み')
+    peer.evaluate("window.dispatchEvent(new Event('focus'))")
+    expect(peer_reply).to_contain_text('テスト返信・編集',timeout=15000)
+    expect(peer_reply).to_contain_text('編集済み')
     page.once('dialog',lambda dialog:dialog.dismiss())
     reply.get_by_role('button',name='削除').click()
     assert 'owner-delete-message' not in requests
@@ -717,7 +733,7 @@ def check_notices(browser,base):
     expect(page.locator('#selected-name')).to_have_text(COMMON_NAME)
     expect(page.locator('#message-body')).to_have_value(FIRST_BODY)
     assert threads[COMMON_CONTACT]==[] and requests.count('owner-send')==before.count('owner-send')
-    page.locator('#send-form button').click()
+    page.locator('#send-form button[type=submit]').click()
     expect(page.locator('#history .mine')).to_contain_text(FIRST_BODY)
     another.goto(card_url)
     expect(another.locator('#card-chat-unread-count')).to_contain_text('1件')

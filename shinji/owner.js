@@ -22,7 +22,7 @@
    // Preserve the existing input/form, including any message text.
    panel.append(input,trigger,clear);form.insertBefore(message,panel);form.insertBefore(panel,send);form.append(summary);
    const css=document.querySelector('link[rel="stylesheet"][href*="notices.css"]');
-   if(css&&!css.href.includes('composer-wide-20261226'))css.href=new URL('notices.css?v=composer-wide-20261226',ROOT).href;
+   if(css&&!css.href.includes('edit-20261226'))css.href=new URL('notices.css?v=edit-20261226',ROOT).href;
  }
  // Password display must work regardless of the optional attachment UI.
  function syncLoginPassword(){const box=$('show-login-password'),field=$('login-password');if(box&&field)field.type=box.checked?'text':'password'}
@@ -579,6 +579,35 @@
    return group;
  }
  $('owner-chat-latest').addEventListener('click',()=>L.latest($('history')));
+
+ function sentEditButton(m,id,gift){
+   const button=el('button','編集','button');button.type='button';
+   button.classList.add('sent-edit-button');
+   button.addEventListener('click',()=>{
+     if(busy||selectedId!==id)return;
+     const c=selected();if(!c||business(c)||!c.linked_at||c.revoked_at)return;
+     const dialog=document.createElement('dialog');
+     dialog.className='sent-edit-dialog';
+     const label=el('label','送信済みメッセージを編集');
+     const input=document.createElement('textarea');input.rows=5;input.maxLength=2000-(gift?gift[1].length+1:0);
+     input.className='sent-edit-input';
+     input.value=gift?m.body.slice(0,gift.index).trimEnd():m.attachment_name&&m.body==='添付ファイル'?'':m.body;
+     label.append(input);dialog.append(label,el('p',gift?'プレゼントは変更されません。':m.attachment_name?'添付ファイルは変更されません。':'通知は再送しません。','muted'));
+     const controls=el('div',undefined,'sent-edit-actions');
+     const cancel=el('button','キャンセル','button'),save=el('button','保存','button primary');
+     cancel.type=save.type='button';controls.append(cancel,save);dialog.append(controls);
+     document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+     cancel.addEventListener('click',()=>dialog.close());
+     save.addEventListener('click',()=>void run(async()=>{
+       if(selectedId!==id||access!==session)throw Error('編集先を開き直してください。');
+       if(!input.value.trim()&&!gift&&!m.attachment_name)throw Error('本文を入力してください。');
+       await ownerCall('owner-edit-message',{contactId:id,id:m.id,body:input.value,expectedEditedAt:m.edited_at||null});
+       dialog.close();await history();feedback('本文を編集しました。');
+     }));
+     const session=access;dialog.showModal();input.focus();
+   });return button;
+ }
+
  async function history(accept=()=>true,markRead=true){
    if(!selectedId)return;
    const id=selectedId,page=historyPage,r=await ownerCall('owner-history',{contactId:id,page});
@@ -605,9 +634,10 @@
        }
        const attach=mine?ownerAttachmentButton(m,()=>void run(async()=>{if(selectedId!==id)throw Error('送信先をご確認ください。');const helper=await attachmentHelpers();helper.downloadAttachment(await ownerCall('owner-attachment-get',{contactId:id,id:m.id}));feedback('添付を取得しました。')})):null;
        if(attach)body.append(document.createElement('br'),attach);
-       card.append(body,el('time',N.date(m.created_at)+(mine?(m.read_at?' · 既読':waiting?' · 受取待ち':' · 未読'):'')));
+       card.append(body,el('time',N.date(m.created_at)+(m.edited_at?' · 編集済み':'')+(mine?(m.read_at?' · 既読':waiting?' · 受取待ち':' · 未読'):'')));
        if(mine)card.append(el('small',waiting?'保存済み · 相手の受け取り待ち':m.push_status==='disabled'?'保存済み · 相手の通知 OFF':N.pushLabels[m.push_status]||'通知結果確認中'));
        if(waiting&&mine&&m.body)card.append(draftTransfer(m.body));
+       if(mine&&m.id&&selected()?.linked_at&&!selected()?.revoked_at&&!business(selected()))card.append(sentEditButton(m,id,gift));
        if(mine&&m.id)card.append(N.messageDeleteButton(run,
          ()=>ownerCall('owner-delete-message',{contactId:id,id:m.id}),
          async()=>{

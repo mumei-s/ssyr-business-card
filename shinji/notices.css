@@ -151,3 +151,5 @@ footer{display:flex;flex-wrap:wrap;gap:.65rem 1rem;justify-content:center;paddin
 #send-form #attachment-summary:empty{display:none}
 #send-form button[type=submit]{grid-column:2;min-width:0;white-space:nowrap}
 @media(max-width:500px){.owner-sheet{padding-inline:max(.5rem,env(safe-area-inset-left)) max(.5rem,env(safe-area-inset-right))}#selected-panel{padding-inline:.65rem}#send-form #message-body{font-size:16px;line-height:1.5}}
+
+.sent-edit-button{min-height:36px;margin:.35rem .35rem 0 0;font-size:.75rem}.sent-edit-dialog{width:min(92vw,420px);max-width:92vw;max-height:85vh;overflow:auto;padding:16px;border:1px solid var(--line);border-radius:12px;color:var(--ink);background:var(--bg)}.sent-edit-dialog::backdrop{background:#0009}.sent-edit-input{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;margin:8px 0}.sent-edit-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:.75rem}
