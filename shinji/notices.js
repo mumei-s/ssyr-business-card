@@ -430,7 +430,7 @@
  $('test').addEventListener('click',()=>void run(async()=>{const r=await N.call('test',{device});feedback(r.status==='accepted'?'テスト通知を送信しました。端末に表示されるかご確認ください。':N.pushLabels[r.status]||'通知の送信結果を確認できませんでした。',r.status!=='accepted');await refresh()}));
  $('stop').addEventListener('click',()=>void run(async()=>{await N.stopChatPush(device);await refresh();feedback('この会話の通知をOFFにしました。')}));
  $('disconnect').addEventListener('click',()=>{
-    if(!contact||busy||noticeRoute||!confirm('現在表示しているチャットだけ削除しますか？ この端末の登録が解除され、再接続には新しい招待が必要です。'))return;
+    if(!contact||busy||noticeRoute||!confirm('このチャットの端末連携を解除しますか？ 再接続には新しい招待が必要です。'))return;
     void run(async()=>{
       const old=device;
       await N.call('disconnect',{device:old});
@@ -438,7 +438,7 @@
       for(const saved of N.getThreads()){
         try{if(await openSaved(saved.device))break}catch(e){if(e.status!==401)break}
       }
-      feedback('このチャットを削除しました。');
+      feedback('このチャットの端末連携を解除しました。');
     })
   });
  $('news').addEventListener('change',()=>{const selected=$('news').checked;void run(async()=>{await ensureContact();const r=await N.call('preferences',{device,muumeiNews:selected});contact=r.contact;feedback('設定を保存しました。')})});
