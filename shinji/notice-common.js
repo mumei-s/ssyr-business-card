@@ -110,30 +110,46 @@
    copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(u.href);copy.textContent='コピーしました'}catch{input.focus();input.select()}});
    close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>{input.value='';dialog.remove()},{once:true});document.body.append(dialog);dialog.showModal();
  }
- // Private attachments stay in this conversation, never in a public URL.
- // Fetch visible images once, while video is downloaded only on a tap.
+ // Private attachments are never fetched merely by opening or scrolling a chat.
+ // A view can be expanded, collapsed, and reopened from a bounded in-memory cache.
  const inlineCache=new Map(),inlineViews=new Set();
  let inlineBytes=0,inlineScope='',inlineCleanup=null;
- function clearInlineCache(){
-   inlineCache.clear();inlineBytes=0;
- }
+ function clearInlineCache(){inlineCache.clear();inlineBytes=0;}
  function attachmentView(m,loadData,isCurrent,scope){
    if(!m?.attachment_name||!Number.isSafeInteger(m.attachment_bytes)||m.attachment_bytes<=0||m.attachment_bytes>5*1024*1024)return null;
    const image=['image/jpeg','image/png','image/webp'].includes(m.attachment_mime),video=m.attachment_mime==='video/mp4';
    const box=el('div',undefined,'attachment-inline'),filename=el('span',m.attachment_name,'attachment-file-name');
    filename.title=m.attachment_name;box.append(filename);
-   const button=el('button',image?'画像を表示':video?'▶ 動画を再生':m.attachment_mime==='application/pdf'?'PDFを開く':'添付を開く','button subtle attachment-inline-open');button.type='button';box.append(button);
+   const openLabel=image?'画像を開く':video?'▶ 動画を開く':m.attachment_mime==='application/pdf'?'PDFを開く':'添付を開く';
+   const button=el('button',openLabel,'button subtle attachment-inline-open');button.type='button';box.append(button);
    const valid=()=>box.isConnected&&isCurrent();
    if(!image&&!video){
      button.addEventListener('click',async()=>{if(!valid()||button.disabled)return;button.disabled=true;
-       try{await downloadAttachment(await loadData(),m,valid)}catch(e){if(valid())button.textContent='もう一度開く'}finally{button.disabled=false}
+       try{await downloadAttachment(await loadData(),m,()=>valid()&&!document.hidden)}catch(e){if(valid())button.textContent='もう一度開く'}finally{button.disabled=false}
      });return box;
    }
-   let media=null,local='',loaded=null,loading=false,seen=false,observer=null;
-   function onVisible(){if(observer&&!seen&&!document.hidden&&valid()){observer.unobserve(box);observer.observe(box)}}
+   const controls=el('div',undefined,'attachment-inline-actions'),close=el('button',image?'画像を閉じる':'動画を閉じる','button subtle attachment-close');
+   close.type='button';controls.hidden=true;controls.append(close);
+   if(video){
+     const save=el('button','端末に保存','button subtle attachment-save');save.type='button';
+     save.addEventListener('click',()=>{if(valid()&&local){const a=document.createElement('a');a.href=local;a.download=m.attachment_name;a.click()}});
+     controls.append(save);
+   }
+   box.append(controls);
+   let media=null,local='',loaded=null,loading=false,generation=0;
    const key=String(scope)+':'+m.id+':'+m.attachment_bytes+':'+m.attachment_mime;
+   function collapse(){
+     generation++;loading=false;loaded=null;
+     if(media?.tagName==='VIDEO'){media.pause();media.removeAttribute('src');media.load();media.remove()}
+     media=null;
+     if(local)URL.revokeObjectURL(local);local='';
+     button.hidden=false;button.disabled=false;button.classList.remove('attachment-image-button');
+     button.removeAttribute('aria-label');button.textContent=openLabel;
+     controls.hidden=true;
+   }
    async function load(){
-     if(!valid()||loading||loaded)return;
+     if(!valid()||document.hidden||loading||loaded)return;
+     const attempt=++generation;
      loading=true;button.disabled=true;button.textContent='読み込み中…';
      try{
        if(inlineScope!==scope){inlineScope=scope;clearInlineCache()}
@@ -147,32 +163,29 @@
            for(const [k,v] of inlineCache){if(inlineBytes<=12*1024*1024)break;if(k===key||!v.size)continue;inlineCache.delete(k);inlineBytes-=v.size}
          },()=>{if(inlineCache.get(key)===entry)inlineCache.delete(key)});
        }
-       const blob=await entry.promise;if(!valid())return;
+       const blob=await entry.promise;if(attempt!==generation||!valid()||document.hidden)return;
        loaded=blob;local=URL.createObjectURL(blob);
        if(image){
          media=document.createElement('img');media.alt=m.attachment_name;media.src=local;media.className='attachment-inline-image';media.decoding='async';
          button.replaceChildren(media);button.classList.add('attachment-image-button');button.setAttribute('aria-label','画像を拡大');
        }else{
          media=document.createElement('video');media.className='attachment-inline-video';media.controls=true;media.playsInline=true;media.preload='metadata';media.src=local;
-         button.replaceWith(media);
-         const save=el('button','端末に保存','button subtle attachment-save');save.type='button';
-         save.addEventListener('click',()=>{if(valid()){const a=document.createElement('a');a.href=local;a.download=m.attachment_name;a.click()}});box.append(save);
+         button.hidden=true;box.insertBefore(media,controls);
        }
-     }catch(e){if(valid())button.textContent=image?'画像を再読み込み':'動画を再読み込み'}
-     finally{loading=false;button.disabled=false}
+       controls.hidden=false;
+     }catch(e){if(attempt===generation&&valid())button.textContent=image?'画像を再読み込み':'動画を再読み込み'}
+     finally{if(attempt===generation){loading=false;button.disabled=false}}
    }
    button.addEventListener('click',()=>{if(loaded&&image&&valid())showAttachment(loaded,m,valid);else void load()});
-   if(image&&'IntersectionObserver'in window){
-     observer=new IntersectionObserver(entries=>{
-       if(entries.some(e=>e.isIntersecting)&&valid()&&!document.hidden&&!seen){seen=true;observer.disconnect();void load()}
-     });observer.observe(box);document.addEventListener('visibilitychange',onVisible);
-   }
-   const entry={box,cleanup(){document.removeEventListener('visibilitychange',onVisible);observer?.disconnect();if(media?.tagName==='VIDEO'){media.pause();media.removeAttribute('src');media.load()}if(local)URL.revokeObjectURL(local);local='';loaded=null;inlineViews.delete(entry)}};
+   close.addEventListener('click',collapse);
+   const entry={box,scope,collapse,cleanup(){collapse();inlineViews.delete(entry);if(inlineScope===scope&&![...inlineViews].some(v=>v.scope===scope)){clearInlineCache();inlineScope=''}}};
    inlineViews.add(entry);
    if(!inlineCleanup){
-     inlineCleanup=new MutationObserver(()=>{for(const view of inlineViews)if(!view.box.isConnected)view.cleanup()});
+     const closeAll=()=>{for(const modal of document.querySelectorAll('.attachment-preview-dialog[open]'))modal.close();for(const view of [...inlineViews])view.collapse();clearInlineCache();inlineScope=''};
+     inlineCleanup=new MutationObserver(()=>{for(const view of [...inlineViews])if(!view.box.isConnected)view.cleanup()});
      inlineCleanup.observe(document.body,{childList:true,subtree:true});
-     window.addEventListener('pagehide',event=>{if(event.persisted)return;for(const view of [...inlineViews])view.cleanup();clearInlineCache()});
+     document.addEventListener('visibilitychange',()=>{if(document.hidden)closeAll()});
+     window.addEventListener('pagehide',event=>{closeAll();if(!event.persisted)for(const view of [...inlineViews])view.cleanup()});
    }
    return box;
  }

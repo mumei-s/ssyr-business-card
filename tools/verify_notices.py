@@ -591,7 +591,7 @@ def check_notices(browser,base):
     peer.locator('#refresh').click()
     expect(peer_reply).to_have_count(0)
     expect(peer.locator('#message-list')).to_contain_text('相談です')
-    # Visible images are direct previews, loaded lazily and enlarged without a second fetch.
+    # Images start closed and only an explicit click fetches media. Enlarging reuses bytes.
     # The signed URL never becomes a chat message, DOM link or navigated page.
     attach_item={'id':ATTACHMENT_ID,'title':'チャット','body':'添付ファイル','direction':'outbound','created_at':DATE,'read_at':DATE,'push_status':'accepted','attachment_name':'preview.png','attachment_mime':'image/png','attachment_bytes':len(ATTACHMENT_PNG)}
     threads[VID].insert(0,attach_item)
@@ -600,6 +600,10 @@ def check_notices(browser,base):
     peer.locator('#refresh').click()
     attach_box=peer.locator('#message-list .attachment-inline').filter(has_text='preview.png')
     attach_box.scroll_into_view_if_needed()
+    expect(attach_box.get_by_role('button',name='画像を開く')).to_be_visible()
+    expect(attach_box.locator('img')).to_have_count(0)
+    assert requests.count('attachment-get')==0
+    attach_box.get_by_role('button',name='画像を開く').click()
     expect(attach_box.locator('img')).to_have_js_property('naturalWidth',1)
     expect(attach_box.locator('img')).to_have_attribute('src',__import__('re').compile('^blob:'))
     peer_url=peer.url
@@ -610,9 +614,20 @@ def check_notices(browser,base):
     assert peer.url==peer_url and ATTACHMENT_URL not in peer.content()
     preview.get_by_role('button',name='閉じる').click()
     expect(preview).to_have_count(0)
+    attach_box.get_by_role('button',name='画像を閉じる').click()
+    expect(attach_box.locator('img')).to_have_count(0)
+    attach_box.get_by_role('button',name='画像を開く').click()
+    expect(attach_box.locator('img')).to_have_js_property('naturalWidth',1)
+    assert requests.count('attachment-get')==1
+    peer.evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}))")
+    expect(attach_box.locator('img')).to_have_count(0)
+    expect(attach_box.get_by_role('button',name='画像を開く')).to_be_visible()
     page.locator('.contact-row').filter(has_text='ゲストさん').click()
     owner_attach=page.locator('#history .attachment-inline').filter(has_text='preview.png')
     owner_attach.scroll_into_view_if_needed()
+    expect(owner_attach.locator('img')).to_have_count(0)
+    assert requests.count('owner-attachment-get')==0
+    owner_attach.get_by_role('button',name='画像を開く').click()
     expect(owner_attach.locator('img')).to_have_js_property('naturalWidth',1)
     owner_url=page.url
     owner_attach.get_by_role('button',name='画像を拡大').click()
@@ -623,6 +638,9 @@ def check_notices(browser,base):
     assert page.url==owner_url and ATTACHMENT_URL not in page.content()
     owner_preview.get_by_role('button',name='閉じる').click()
     expect(owner_preview).to_have_count(0)
+    page.evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}))")
+    expect(owner_attach.locator('img')).to_have_count(0)
+    expect(owner_attach.get_by_role('button',name='画像を開く')).to_be_visible()
     assert requests.count('attachment-get')==1 and requests.count('owner-attachment-get')==1
     expect(peer.locator('#install-button')).to_be_visible()
     expect(peer.locator('#install-button')).to_have_text('ホーム画面に追加')
