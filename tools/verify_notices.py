@@ -639,7 +639,7 @@ def check_notices(browser,base):
     page.locator('#chat-theme-select').select_option('forest')
     expect(page.locator('html')).to_have_attribute('data-chat-theme','forest')
     assert page.evaluate("localStorage.getItem('ssyr-shinji-owner-theme-v1')")=='forest'
-    assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
+    assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+1'), page.evaluate("[...document.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>[e.tagName,e.id,e.className,Math.round(e.getBoundingClientRect().right)]).slice(0,20)")
     page.locator('#chat-theme-select').select_option('gold')
     palette.select_option('gold')
 

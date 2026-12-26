@@ -200,7 +200,7 @@ footer{display:flex;flex-wrap:wrap;gap:.65rem 1rem;justify-content:center;paddin
  --name:#d0c3ac;--body-ink:#f2f4f5;--meta:#c3c9ca;--danger:#f4d4c9;--danger-border:#ab938c;
  --success-bg:#1c3036;--success-ink:#c1ede5;--focus:#f1cd92;
 }
-:root[data-chat-theme=silver]{--bg:#15191e;--glow:#404a55;--ink:#f0f4f7;--muted:#bbc6ce;--line:#63717d;--accent:#d9e4f0;--panel-a:#2a333d;--panel-b:#1b222b;--surface:#242e38;--field:#141b22;--line-strong:#8798a6;--other:#27333f;--other-border:#708393;--mine:#566373;--mine-end:#343d49;--mine-border:#a3b1be;--primary-a:#eff6ff;--primary-b:#abb8c7;--primary-ink:#17232d;--name:#e0e6ee;--meta:#d0dae1;--focus:#d6e7ff}
+:root[data-chat-theme=silver]{--bg:#15191e;--glow:#404a55;--ink:#f0f4f7;--muted:#bbc6ce;--line:#63717d;--accent:#d9e4f0;--panel-a:#2a333d;--panel-b:#1b222b;--surface:#242e38;--field:#141b22;--line-strong:#8798a6;--other:#27333f;--other-border:#708393;--mine:#566373;--mine-end:#343d49;--mine-border:#a3b1be;--primary-a:#eff6ff;--primary-b:#abb8c7;--primary-ink:#17232d;--name:#e0e6ee;--meta:#e1e9f1;--focus:#d6e7ff}
 :root[data-chat-theme=ocean]{--bg:#102432;--glow:#145b78;--ink:#edf9ff;--muted:#b3d5e4;--line:#477d94;--accent:#82def0;--panel-a:#21455c;--panel-b:#112c3d;--surface:#17384b;--field:#0d2330;--line-strong:#609bb0;--other:#1b4359;--other-border:#5d97ad;--mine:#185f78;--mine-end:#23455c;--mine-border:#75c0d3;--primary-a:#b1f3fa;--primary-b:#62bfd7;--primary-ink:#103441;--name:#c9f2fa;--meta:#d0eaf1;--focus:#9ce6fa;--success-bg:#124454;--success-ink:#b8f5f1}
 :root[data-chat-theme=forest]{--bg:#14251f;--glow:#355c47;--ink:#f2f8f2;--muted:#bdd5c5;--line:#587b65;--accent:#b9e9ba;--panel-a:#2e493b;--panel-b:#1a2c25;--surface:#22392e;--field:#12271d;--line-strong:#729c7d;--other:#294438;--other-border:#73987e;--mine:#486848;--mine-end:#2f493d;--mine-border:#a0c89a;--primary-a:#d9f1cb;--primary-b:#8fba91;--primary-ink:#193326;--name:#d8eed3;--meta:#d8e8d8;--focus:#c7e9b6;--success-bg:#2a4639;--success-ink:#c9f4ca}
 :root[data-chat-theme=midnight]{--bg:#17172d;--glow:#45476e;--ink:#f3f2ff;--muted:#c5c7df;--line:#686b92;--accent:#c8d0ff;--panel-a:#2e3151;--panel-b:#1f2037;--surface:#2b2c46;--field:#191a30;--line-strong:#898bb5;--other:#303650;--other-border:#8188af;--mine:#4a4979;--mine-end:#363853;--mine-border:#a4a9df;--primary-a:#e2e6ff;--primary-b:#a2abe5;--primary-ink:#252844;--name:#e0e2ff;--meta:#dedff1;--focus:#c5cdff;--success-bg:#274554;--success-ink:#c5f3ef}
@@ -274,3 +274,10 @@ footer{display:flex;flex-wrap:wrap;gap:.65rem 1rem;justify-content:center;paddin
 .owner-sheet #send-panel{margin-top:.25rem;padding-top:.25rem}
 .owner-sheet #send-form{margin:.4rem 0}
 @media(max-width:350px){.recipient-chat-page .chat-install .chat-theme-control{margin-left:0}.chat-theme-control select{max-width:7rem}.owner-sheet .owner-install-copy p{font-size:.65rem}}
+
+.owner-sheet .masthead .signature,.owner-sheet .masthead .signature>div,.owner-sheet .owner-install-panel>*{min-width:0;max-width:100%}
+.owner-sheet .owner-install-copy>div{min-width:0;overflow-wrap:anywhere}
+.owner-sheet .owner-install-panel #owner-install-button,.owner-sheet .owner-install-panel #owner-app-link{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.owner-sheet .chat-theme-control{justify-self:end;min-width:0;max-width:100%}
+.owner-sheet .chat-theme-control select{width:6.7rem;max-width:100%}
+.attachment-file-name{min-width:0}
