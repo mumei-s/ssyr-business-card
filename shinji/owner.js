@@ -2,6 +2,52 @@
  'use strict';
  const N=window.SSYRNotice,{$,el,feedback}=N,L=window.SSYRChatLayout;
  const ROOT=new URL('./',document.currentScript.src);
+ // A home-screen shortcut may retain older HTML while GitHub serves a newer JS.
+ // Repair only the composer controls in-place; never clear login/session data.
+ function ensureAttachmentComposer(){
+   const form=$('send-form'),message=$('message-body'),send=form?.querySelector('button[type=submit]');
+   if(!form||!message||!send)return;
+   let panel=$('attachment-panel');
+   if(!panel){panel=el('div');panel.id='attachment-panel';form.insertBefore(panel,send)}
+   let input=$('attachment-file');
+   if(!input){input=document.createElement('input');input.id='attachment-file';input.type='file';panel.append(input)}
+   input.classList.add('sr-only');input.accept='image/jpeg,image/png,image/webp,video/mp4,application/pdf';input.setAttribute('aria-label','添付ファイルを選択（5 MiBまで）');
+   let trigger=$('attachment-trigger');
+   if(!trigger){trigger=panel.querySelector('label[for="attachment-file"]')||el('label');trigger.id='attachment-trigger';trigger.htmlFor='attachment-file';trigger.className='button';trigger.textContent='📎 添付'}
+   let clear=$('attachment-clear');
+   if(!clear){clear=el('button','解除','button subtle');clear.id='attachment-clear';clear.type='button'}
+   clear.hidden=!input.files?.length;
+   let summary=$('attachment-summary');
+   if(!summary){summary=el('p');summary.id='attachment-summary';summary.setAttribute('aria-live','polite')}
+   // Preserve the existing input/form, including any message text.
+   panel.append(input,trigger,clear);form.insertBefore(message,panel);form.insertBefore(panel,send);form.append(summary);
+   const css=document.querySelector('link[rel="stylesheet"][href*="notices.css"]');
+   if(css&&!css.href.includes('composer-wide-20261226'))css.href=new URL('notices.css?v=composer-wide-20261226',ROOT).href;
+ }
+ // Password display must work regardless of the optional attachment UI.
+ function syncLoginPassword(){const box=$('show-login-password'),field=$('login-password');if(box&&field)field.type=box.checked?'text':'password'}
+ $('show-login-password')?.addEventListener('change',syncLoginPassword);
+ window.addEventListener('pageshow',syncLoginPassword);
+ syncLoginPassword();
+ ensureAttachmentComposer();
+ let attachmentHelpersPromise=null;
+ function attachmentHelpers(){
+   const current=window.SSYRNotice;
+   if(typeof current?.uploadAttachment==='function'&&typeof current?.downloadAttachment==='function')return Promise.resolve(current);
+   if(!attachmentHelpersPromise)attachmentHelpersPromise=new Promise((resolve,reject)=>{
+     const script=document.createElement('script');script.src=new URL('notice-common.js?v=attachment-20261226',ROOT).href;
+     script.onload=()=>typeof window.SSYRNotice?.uploadAttachment==='function'?resolve(window.SSYRNotice):reject(Error('添付の更新に失敗しました。画面を再読み込みしてください。'));
+     script.onerror=()=>reject(Error('添付の更新に失敗しました。画面を再読み込みしてください。'));
+     document.head.append(script);
+   }).catch(e=>{attachmentHelpersPromise=null;throw e});
+   return attachmentHelpersPromise;
+ }
+ function ownerAttachmentButton(m,onClick){
+   if(typeof N.attachmentButton==='function')return N.attachmentButton(m,onClick);
+   if(typeof m.attachment_name!=='string'||!m.attachment_name||!Number.isSafeInteger(m.attachment_bytes)||m.attachment_bytes<=0)return null;
+   const button=el('button','📎 '+m.attachment_name+'（'+(m.attachment_bytes/1024/1024).toFixed(2)+' MiB）','button primary');
+   button.type='button';button.addEventListener('click',onClick);return button;
+ }
  let access='',setupCode='',contacts=[],selectedId='',historyPage=0,busy=false,pending=null,ready=false,mode='chats',promoting=false,editing=false,ownerEnabled=false,ownerWorker=null,ownerKey=null,ownerSub=null,historySignature='';
  const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const canPush=window.isSecureContext&&'Notification'in window&&'serviceWorker'in navigator&&'PushManager'in window&&(!isIOS||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true);
@@ -61,7 +107,7 @@
  function setOwnerBadge(n){try{if(n&&navigator.setAppBadge)void navigator.setAppBadge(n).catch(()=>{});else if(!n&&navigator.clearAppBadge)void navigator.clearAppBadge().catch(()=>{})}catch{}}
  const ownerCall=(action,fields={})=>N.call(action,fields,access);
  let attachmentFile=null;
- function clearAttachment(){attachmentFile=null;const input=$('attachment-file');if(input)input.value='';$('attachment-summary').textContent='';$('attachment-clear').hidden=true;$('message-body').required=true}
+ function clearAttachment(){attachmentFile=null;const input=$('attachment-file'),summary=$('attachment-summary'),clear=$('attachment-clear'),body=$('message-body');if(input)input.value='';if(summary)summary.textContent='';if(clear)clear.hidden=true;if(body)body.required=true}
  function chooseAttachment(){
    const f=$('attachment-file').files?.[0];attachmentFile=null;pending=null;$('attachment-summary').textContent='';$('attachment-clear').hidden=true;$('message-body').required=true;
    if(!f)return;
@@ -70,8 +116,8 @@
    attachmentFile=f;$('attachment-clear').hidden=false;$('message-body').required=false;
    $('attachment-summary').textContent='送信先：'+c.display_name+'｜'+f.name+'（'+(f.size/1024/1024).toFixed(2)+' MiB）';
  }
- $('attachment-file').addEventListener('change',chooseAttachment);
- $('attachment-clear').addEventListener('click',()=>{clearAttachment();pending=null});
+ $('attachment-file')?.addEventListener('change',chooseAttachment);
+ $('attachment-clear')?.addEventListener('click',()=>{clearAttachment();pending=null});
  const business=c=>c?.card_edition==='business';
  const editionLabel=c=>business(c)?"S's-YR（事業用）":'SHINJI（個人用）';
  const editionFilter=$('edition-filter');
@@ -91,7 +137,7 @@
    // Keep navigation/recovery reachable; only the foreground action is locked.
    const buttons=Array.from(document.querySelectorAll('button')).filter(b=>!['owner-install-button','recover-page'].includes(b.id));
    for(const b of buttons)b.disabled=true;
-   editionFilter.disabled=true;$('attachment-file').disabled=true;
+   editionFilter.disabled=true;if($('attachment-file'))$('attachment-file').disabled=true;
    const slow=setTimeout(()=>feedback('通信に時間がかかっています。画面を再読み込みする前に、送信済みの履歴をご確認ください。'),12000);
    try{await fn()}catch(e){if(access&&(e.status===401||e.status===403)){hideConsole();feedback('再ログインしてください。',true)}else feedback(e.message||'もう一度お試しください。',true)}
    finally{clearTimeout(slow);busy=false;for(const b of buttons)b.disabled=false;updateControls();openRequestedContact()}
@@ -101,9 +147,8 @@
    updateAnnouncementControls();
    const c=selected(),registered=ownerEnabled&&!!ownerSub&&canPush&&Notification.permission==='granted';
    editionFilter.disabled=busy;
-   $('attachment-panel').hidden=!c||business(c)||!c.linked_at||!!c.revoked_at;
-   $('attachment-file').disabled=busy||!c||business(c)||!c.linked_at||!!c.revoked_at;
-   $('attachment-clear').disabled=busy;$('attachment-trigger').setAttribute('aria-disabled',String($('attachment-file').disabled));
+   const attachmentPanel=$('attachment-panel'),attachmentInput=$('attachment-file'),attachmentClear=$('attachment-clear'),attachmentTrigger=$('attachment-trigger');
+   if(attachmentPanel&&attachmentInput&&attachmentClear&&attachmentTrigger){attachmentPanel.hidden=!c||business(c)||!c.linked_at||!!c.revoked_at;attachmentInput.disabled=busy||!c||business(c)||!c.linked_at||!!c.revoked_at;attachmentClear.disabled=busy;attachmentTrigger.setAttribute('aria-disabled',String(attachmentInput.disabled));}
    $('muumei-send').disabled=busy||!ready||!contacts.some(wantsMuumei);
    $('reissue').hidden=business(c)||!!c?.legacy_qr;
    $('reissue').disabled=busy||!c||business(c)||!!c.legacy_qr||!!c.linked_at&&!c.revoked_at;
@@ -558,7 +603,7 @@
          link.href=gift[1];link.rel='noreferrer';link.referrerPolicy='no-referrer';
          body.append(document.createElement('br'),link);
        }
-       const attach=mine?N.attachmentButton(m,()=>void run(async()=>{if(selectedId!==id)throw Error('送信先をご確認ください。');N.downloadAttachment(await ownerCall('owner-attachment-get',{contactId:id,id:m.id}));feedback('添付を取得しました。')})):null;
+       const attach=mine?ownerAttachmentButton(m,()=>void run(async()=>{if(selectedId!==id)throw Error('送信先をご確認ください。');const helper=await attachmentHelpers();helper.downloadAttachment(await ownerCall('owner-attachment-get',{contactId:id,id:m.id}));feedback('添付を取得しました。')})):null;
        if(attach)body.append(document.createElement('br'),attach);
        card.append(body,el('time',N.date(m.created_at)+(mine?(m.read_at?' · 既読':waiting?' · 受取待ち':' · 未読'):'')));
        if(mine)card.append(el('small',waiting?'保存済み · 相手の受け取り待ち':m.push_status==='disabled'?'保存済み · 相手の通知 OFF':N.pushLabels[m.push_status]||'通知結果確認中'));
@@ -668,7 +713,7 @@
  }
  $('show-setup').addEventListener('click',()=>{feedback();showSetup()});
  $('back-to-login').addEventListener('click',()=>{clearAuthInputs();$('setup-panel').hidden=true;$('login-panel').hidden=false;feedback()});
- $('show-login-password').addEventListener('change',e=>{$('login-password').type=e.target.checked?'text':'password'});
+
  $('show-setup-password').addEventListener('change',e=>{for(const id of ['setup-password','setup-confirm'])$(id).type=e.target.checked?'text':'password'});
  $('login-form').addEventListener('submit',e=>{e.preventDefault();void run(async()=>{
    const password=$('login-password').value;
@@ -762,7 +807,7 @@
    const signature=JSON.stringify([contactId,title,body,file&&[file.name,file.size,file.type,file.lastModified]]);
    if(!pending||pending.signature!==signature)pending={signature,requestId:N.requestId()};
    const fields={contactId,title,body,requestId:pending.requestId};
-   const r=file?await N.uploadAttachment(file,fields,access):await ownerCall('owner-send',fields);
+   const r=file?await (await attachmentHelpers()).uploadAttachment(file,fields,access):await ownerCall('owner-send',fields);
    if(!r?.message)throw Error('送信結果を確認できません。再送してください。');
    pending=null;$('send-form').reset();clearAttachment();historyPage=0;
    const push=r.message.push_status,result=push==='disabled'?'相手の通知はOFFまたは未登録です。':N.pushLabels[push]||'通知結果未確定';
