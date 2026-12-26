@@ -659,16 +659,24 @@ def check_notices(browser,base):
     assert peer.locator('.chat-install').evaluate("node=>Boolean(node.compareDocumentPosition(document.querySelector('#messages')) & Node.DOCUMENT_POSITION_FOLLOWING)")
     # Palette switches are local and all eight remain usable at phone width.
     palette=peer.locator('#chat-theme-select')
-    expect(palette.locator('option')).to_have_count(8)
-    for color in ('gold','silver','ocean','forest','midnight','pink','darkpink','light'):
+    expect(palette.locator('option')).to_have_count(19)
+    expect(palette.locator('optgroup[label="ブラックシリーズ"] option')).to_have_count(6)
+    expect(palette.locator('optgroup[label="ホワイトシリーズ"] option')).to_have_count(6)
+    for color in ('gold','silver','ocean','forest','midnight','pink','light','darkpink','black-gold','black-silver','black-blue','black-green','black-purple','white-pink','white-gold','white-silver','white-blue','white-green','white-purple'):
         palette.select_option(color)
         expect(peer.locator('html')).to_have_attribute('data-chat-theme',color)
         assert peer.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
     palette.select_option('darkpink')
-    expect(palette.locator('option[value=darkpink]')).to_have_text('黒×ピンク')
+    expect(palette.locator('option[value=darkpink]')).to_have_text('ブラック✕ピンク')
     expect(palette.locator('option[value=pink]')).to_have_text('ローズピンク')
     assert peer.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--panel-a').trim()")=='#0c0b0e'
     assert peer.evaluate("getComputedStyle(document.querySelector('#message-list .bubble.mine .message-body')).color")=='rgb(54, 24, 44)'
+    palette.select_option('white-blue')
+    expect(palette.locator('option[value=white-blue]')).to_have_text('ホワイト✕ブルー')
+    assert peer.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--panel-a').trim()")=='#fff'
+    palette.select_option('black-blue')
+    expect(palette.locator('option[value=black-blue]')).to_have_text('ブラック✕ブルー')
+    assert peer.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--panel-a').trim()")=='#0c0b0e'
     palette.select_option('silver')
     assert peer.evaluate("localStorage.getItem('ssyr-shinji-recipient-theme-v1')")=='silver'
     page.locator('#chat-theme-select').select_option('forest')
