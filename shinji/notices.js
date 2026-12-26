@@ -31,6 +31,7 @@
      ? N.requestPushPermission():null;
  }
  function render(refreshGame=false){
+   document.body.classList.toggle('linked-chat',!!contact&&!inviteCode);
    $('claim-panel').hidden=(!inviteCode&&!!contact)||!initial;
    $('settings-panel').hidden=!initial||!!inviteCode;$('messages').hidden=!initial||!!inviteCode;
    const gift=isGiftInvite();
