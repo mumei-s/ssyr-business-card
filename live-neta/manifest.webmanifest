@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "MATOI / LIVE STUDIO",
+  "short_name": "MATOI LIVE",
+  "description": "ライブ配信ネタメーカー",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#15111b",
+  "theme_color": "#15111b",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
