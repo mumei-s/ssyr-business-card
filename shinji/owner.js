@@ -11,11 +11,12 @@
    if(!panel){panel=el('div');panel.id='attachment-panel';form.insertBefore(panel,send)}
    let input=$('attachment-file');
    if(!input){input=document.createElement('input');input.id='attachment-file';input.type='file';panel.append(input)}
-   input.classList.add('sr-only');input.accept='image/jpeg,image/png,image/webp,video/mp4,application/pdf';input.setAttribute('aria-label','添付ファイルを選択（5 MiBまで）');
+   input.classList.add('sr-only');input.accept='image/jpeg,image/png,image/webp,video/mp4,application/pdf';input.setAttribute('aria-label','添付ファイルを選択（MP4は30 MiB、画像とPDFは5 MiBまで）');
    let trigger=$('attachment-trigger');
    if(!trigger){trigger=panel.querySelector('label[for="attachment-file"]')||el('label');trigger.id='attachment-trigger';trigger.htmlFor='attachment-file';trigger.className='button';trigger.textContent='📎 添付'}
    let clear=$('attachment-clear');
    if(!clear){clear=el('button','解除','button subtle');clear.id='attachment-clear';clear.type='button'}
+   trigger.title='MP4は30 MiB、画像とPDFは5 MiBまで';
    clear.hidden=!input.files?.length;
    let summary=$('attachment-summary');
    if(!summary){summary=el('p');summary.id='attachment-summary';summary.setAttribute('aria-live','polite')}
@@ -33,10 +34,10 @@
  let attachmentHelpersPromise=null;
  function attachmentHelpers(){
    const current=window.SSYRNotice;
-   if(typeof current?.uploadAttachment==='function'&&typeof current?.downloadAttachment==='function'&&current.downloadAttachment.constructor.name==='AsyncFunction'&&typeof current?.showTransferHandoff==='function'&&typeof current?.attachmentView==='function')return Promise.resolve(current);
+   if(typeof current?.ownerFileLimit==='function'&&typeof current?.uploadAttachment==='function'&&typeof current?.downloadAttachment==='function'&&current.downloadAttachment.constructor.name==='AsyncFunction'&&typeof current?.showTransferHandoff==='function'&&typeof current?.attachmentView==='function')return Promise.resolve(current);
    if(!attachmentHelpersPromise)attachmentHelpersPromise=new Promise((resolve,reject)=>{
-     const script=document.createElement('script');script.src=new URL('notice-common.js?v=ondemand-media-20261226',ROOT).href;
-     script.onload=()=>typeof window.SSYRNotice?.uploadAttachment==='function'?resolve(window.SSYRNotice):reject(Error('添付の更新に失敗しました。画面を再読み込みしてください。'));
+     const script=document.createElement('script');script.src=new URL('notice-common.js?v=owner-mp4-30-20270102',ROOT).href;
+     script.onload=()=>typeof window.SSYRNotice?.ownerFileLimit==='function'&&typeof window.SSYRNotice?.uploadAttachment==='function'?resolve(window.SSYRNotice):reject(Error('添付の更新に失敗しました。画面を再読み込みしてください。'));
      script.onerror=()=>reject(Error('添付の更新に失敗しました。画面を再読み込みしてください。'));
      document.head.append(script);
    }).catch(e=>{attachmentHelpersPromise=null;throw e});
@@ -112,7 +113,7 @@
    const f=$('attachment-file').files?.[0];attachmentFile=null;pending=null;$('attachment-summary').textContent='';$('attachment-clear').hidden=true;$('message-body').required=true;
    if(!f)return;
    const c=selected();
-   if(!c||business(c)||!c.linked_at||c.revoked_at||!['image/jpeg','image/png','image/webp','video/mp4','application/pdf'].includes(f.type)||f.size<12||f.size>5*1024*1024){clearAttachment();feedback('PNG・JPEG・WebP・MP4・PDF、5 MiBまでです。',true);return}
+   if(!c||business(c)||!c.linked_at||c.revoked_at||!['image/jpeg','image/png','image/webp','video/mp4','application/pdf'].includes(f.type)||f.size<12||f.size>(N.ownerFileLimit?.(f)??(f.type==='video/mp4'&&/\.mp4$/i.test(f.name)?30:5)*1024*1024)){clearAttachment();feedback('MP4は30 MiB、PNG・JPEG・WebP・PDFは5 MiBまでです。',true);return}
    attachmentFile=f;$('attachment-clear').hidden=false;$('message-body').required=false;
    $('attachment-summary').textContent='送信先：'+c.display_name+'｜'+f.name+'（'+(f.size/1024/1024).toFixed(2)+' MiB）';
  }
@@ -850,6 +851,7 @@
    const signature=JSON.stringify([contactId,title,body,file&&[file.name,file.size,file.type,file.lastModified]]);
    if(!pending||pending.signature!==signature)pending={signature,requestId:N.requestId()};
    const fields={contactId,title,body,requestId:pending.requestId};
+   if(file&&file.size>5*1024*1024)feedback('動画を送信中です。完了するまでこの画面を開いておいてください。');
    const r=file?await (await attachmentHelpers()).uploadAttachment(file,fields,access):await ownerCall('owner-send',fields);
    if(!r?.message)throw Error('送信結果を確認できません。再送してください。');
    pending=null;$('send-form').reset();clearAttachment();historyPage=0;

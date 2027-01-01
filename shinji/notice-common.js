@@ -45,23 +45,33 @@
    const slow=['owner-send','chat-send','owner-push-test','test','card-owner-login','card-owner-setup'].includes(action);
    return jsonRequest(url,{method:'POST',headers:{'Content-Type':'application/json',...(access?{Authorization:'Bearer '+access}:{})},body:JSON.stringify({action,...fields,...(business?{edition:'business'}:{})})},slow?27000:10000);
  };
+ const normalLimit=5*1024*1024,ownerVideoLimit=30*1024*1024;
+ function ownerFileLimit(file){
+   return !business&&file?.type==='video/mp4'&&/\.mp4$/i.test(file.name||'')?ownerVideoLimit:normalLimit;
+ }
+ function downloadLimit(m){
+   return !business&&m.direction==='outbound'&&m.attachment_mime==='video/mp4'?ownerVideoLimit:normalLimit;
+ }
  async function uploadAttachment(file,fields,access){
-   if(business||!access||!file||!file.size||file.size>5*1024*1024)throw Error('添付は5 MiBまでです。');
+   if(business||!access||!file||!file.size||file.size>ownerFileLimit(file))throw Error('MP4は30 MiB、画像とPDFは5 MiBまでです。');
    const form=new FormData();form.append('metadata',JSON.stringify({action:'owner-send',...fields}));form.append('file',file,file.name);
-   return jsonRequest(url,{method:'POST',headers:{'Authorization':'Bearer '+access,'x-ssyr-attachment':'1'},body:form},65000);
+   return jsonRequest(url,{method:'POST',headers:{'Authorization':'Bearer '+access,'x-ssyr-attachment':'1'},body:form},file.size>normalLimit?150000:65000);
  }
  async function attachmentBlob(data,m={},isCurrent=()=>true){
+   const limit=downloadLimit(m),large=m.attachment_bytes>normalLimit;
+   if(large&&(!Number.isSafeInteger(m.attachment_bytes)||m.attachment_bytes>limit))throw Error('添付のサイズを確認できません。');
+   const bucket=large?'ssyr-shinji-owner-mp4':'ssyr-shinji-private-chat';
    const u=new URL(String(data?.url||''));
-   if(u.origin!==base||!u.pathname.startsWith('/storage/v1/object/sign/ssyr-shinji-private-chat/')||!u.searchParams.has('token')||!isCurrent())throw Error('添付の取得先を確認できません。');
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+   if(u.origin!==base||!u.pathname.startsWith('/storage/v1/object/sign/'+bucket+'/')||!u.searchParams.has('token')||!isCurrent())throw Error('添付の取得先を確認できません。');
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),large?150000:30000);
    let bytes,mime;
    try{
      const response=await fetch(u.href,{signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
-     if(!response.ok||Number(response.headers.get('content-length')||0)>5*1024*1024)throw Error('添付の取得に失敗しました。');
+     if(!response.ok||Number(response.headers.get('content-length')||0)>limit)throw Error('添付の取得に失敗しました。');
      mime=m.attachment_mime||String(response.headers.get('content-type')||'').split(';')[0].trim();
      bytes=new Uint8Array(await response.arrayBuffer());
    }finally{clearTimeout(timer)}
-   if(!isCurrent()||bytes.length<12||bytes.length>5*1024*1024||(m.attachment_bytes&&bytes.length!==m.attachment_bytes))throw Error('添付ファイルを確認できません。');
+   if(!isCurrent()||bytes.length<12||bytes.length>limit||(m.attachment_bytes&&bytes.length!==m.attachment_bytes))throw Error('添付ファイルを確認できません。');
    const ascii=(a,b)=>String.fromCharCode(...bytes.slice(a,b));
    const head=prefix=>prefix.every((n,i)=>bytes[i]===n);
    const valid=mime==='image/png'&&head([137,80,78,71,13,10,26,10])||mime==='image/jpeg'&&head([255,216,255])||mime==='image/webp'&&ascii(0,4)==='RIFF'&&ascii(8,12)==='WEBP'||mime==='video/mp4'&&ascii(4,8)==='ftyp'||mime==='application/pdf'&&ascii(0,5)==='%PDF-';
@@ -116,11 +126,11 @@
  let inlineBytes=0,inlineScope='',inlineCleanup=null;
  function clearInlineCache(){inlineCache.clear();inlineBytes=0;}
  function attachmentView(m,loadData,isCurrent,scope){
-   if(!m?.attachment_name||!Number.isSafeInteger(m.attachment_bytes)||m.attachment_bytes<=0||m.attachment_bytes>5*1024*1024)return null;
+   if(!m?.attachment_name||!Number.isSafeInteger(m.attachment_bytes)||m.attachment_bytes<=0||m.attachment_bytes>downloadLimit(m))return null;
    const image=['image/jpeg','image/png','image/webp'].includes(m.attachment_mime),video=m.attachment_mime==='video/mp4';
    const box=el('div',undefined,'attachment-inline'),filename=el('span',m.attachment_name,'attachment-file-name');
    filename.title=m.attachment_name;box.append(filename);
-   const openLabel=image?'画像を開く':video?'▶ 動画を開く':m.attachment_mime==='application/pdf'?'PDFを開く':'添付を開く';
+   const openLabel=image?'画像を開く':video?'▶ 動画を開く（'+(m.attachment_bytes/1024/1024).toFixed(2)+' MiB）':m.attachment_mime==='application/pdf'?'PDFを開く':'添付を開く';
    const button=el('button',openLabel,'button subtle attachment-inline-open');button.type='button';box.append(button);
    const valid=()=>box.isConnected&&isCurrent();
    if(!image&&!video){
@@ -159,6 +169,7 @@
          entry={promise,size:0};inlineCache.set(key,entry);
          promise.then(blob=>{
            if(inlineCache.get(key)!==entry)return;
+           if(blob.size>12*1024*1024){inlineCache.delete(key);return}
            entry.size=blob.size;inlineBytes+=blob.size;
            for(const [k,v] of inlineCache){if(inlineBytes<=12*1024*1024)break;if(k===key||!v.size)continue;inlineCache.delete(k);inlineBytes-=v.size}
          },()=>{if(inlineCache.get(key)===entry)inlineCache.delete(key)});
@@ -446,5 +457,5 @@
  }
  const pushLabels={pending:'処理結果未確定',accepted:'通知サービス受付済み',failed:'通知送信失敗',expired:'端末登録期限切れ',disabled:'連絡を保存・通知OFF',unknown:'送信結果未確定'};
  function setBusy(root,busy){for(const b of root.querySelectorAll('button[type=submit]'))b.disabled=busy}
- window.SSYRNotice={base,url,$,call,uploadAttachment,uploadChatAttachment,downloadAttachment,showTransferHandoff,attachmentButton,attachmentView,config,wait,requestId,random,validToken,getDevice,setDevice,clearDevice,getThreads,rememberThread,forgetThread,findLinkedReceiver,readVisitorName,startReceiving,deviceForInvite,validThreadId,inviteFrom,date,el,messageDeleteButton,feedback,decode,publicAuthKey,auth,loginVerification,pushLabels,setBusy,pushSupported,requestPushPermission,preparePush,compatiblePush,pushBinding,pushSubscription,saveChatPush,stopChatPush,privateChoice,finishChatPush};
+ window.SSYRNotice={base,url,$,call,ownerFileLimit,uploadAttachment,uploadChatAttachment,downloadAttachment,showTransferHandoff,attachmentButton,attachmentView,config,wait,requestId,random,validToken,getDevice,setDevice,clearDevice,getThreads,rememberThread,forgetThread,findLinkedReceiver,readVisitorName,startReceiving,deviceForInvite,validThreadId,inviteFrom,date,el,messageDeleteButton,feedback,decode,publicAuthKey,auth,loginVerification,pushLabels,setBusy,pushSupported,requestPushPermission,preparePush,compatiblePush,pushBinding,pushSubscription,saveChatPush,stopChatPush,privateChoice,finishChatPush};
 })();
